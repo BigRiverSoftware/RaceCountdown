@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedUtc": "2026-09-27T01:12:04Z",
+  "generatedUtc": "2026-12-16T21:27:50Z",
   "series": [
     {
       "id": "supercars",
@@ -11,6 +11,60 @@
   ],
   "tracks": [
     {
+      "id": "adelaide-street-circuit",
+      "name": "Adelaide Street Circuit",
+      "location": "Adelaide, South Australia",
+      "countryCode": "AU",
+      "timeZoneId": "Australia/Adelaide",
+      "latitude": -34.9304287,
+      "longitude": 138.6199899
+    },
+    {
+      "id": "buckby-motors-symmons-plains-raceway",
+      "name": "Buckby Motors Symmons Plains Raceway",
+      "location": "Launceston, Tasmania",
+      "countryCode": "AU",
+      "timeZoneId": "Australia/Hobart",
+      "latitude": -41.661607,
+      "longitude": 147.2477393
+    },
+    {
+      "id": "euromarque-motorsport-park",
+      "name": "Euromarque Motorsport Park",
+      "location": "Christchurch, Canterbury",
+      "countryCode": "NZ",
+      "timeZoneId": "Pacific/Auckland",
+      "latitude": -43.5317881,
+      "longitude": 172.479601
+    },
+    {
+      "id": "hidden-valley-raceway",
+      "name": "Hidden Valley Raceway",
+      "location": "Darwin, Northern Territory",
+      "countryCode": "AU",
+      "timeZoneId": "Australia/Darwin",
+      "latitude": -12.4459926,
+      "longitude": 130.9090949
+    },
+    {
+      "id": "melbourne-grand-prix-circuit",
+      "name": "Melbourne Grand Prix Circuit",
+      "location": "Melbourne, Victoria",
+      "countryCode": "AU",
+      "timeZoneId": "Australia/Melbourne",
+      "latitude": -37.8460874,
+      "longitude": 144.9691166
+    },
+    {
+      "id": "motormall-wanneroo-raceway",
+      "name": "MotorMall Wanneroo Raceway",
+      "location": "Wanneroo, Western Australia",
+      "countryCode": "AU",
+      "timeZoneId": "Australia/Perth",
+      "latitude": -31.665382,
+      "longitude": 115.7876143
+    },
+    {
       "id": "mount-panorama",
       "name": "Mount Panorama Circuit",
       "location": "Bathurst, NSW",
@@ -18,9 +72,181 @@
       "timeZoneId": "Australia/Sydney",
       "latitude": -33.4475,
       "longitude": 149.557
+    },
+    {
+      "id": "phillip-island-grand-prix-circuit",
+      "name": "Phillip Island Grand Prix Circuit",
+      "location": "Phillip Island, Victoria",
+      "countryCode": "AU",
+      "timeZoneId": "Australia/Melbourne",
+      "latitude": -38.498595,
+      "longitude": 145.235395
+    },
+    {
+      "id": "queensland-raceway",
+      "name": "Queensland Raceway",
+      "location": "Willowbank, Ipswich, Queensland",
+      "countryCode": "AU",
+      "timeZoneId": "Australia/Brisbane",
+      "latitude": -27.6900664,
+      "longitude": 152.6549334
+    },
+    {
+      "id": "reid-park-street-circuit",
+      "name": "Reid Park Street Circuit",
+      "location": "Townsville, Queensland",
+      "countryCode": "AU",
+      "timeZoneId": "Australia/Brisbane",
+      "latitude": -19.271569,
+      "longitude": 146.8082002
+    },
+    {
+      "id": "sandown-raceway",
+      "name": "Sandown Raceway",
+      "location": "Melbourne, Victoria",
+      "countryCode": "AU",
+      "timeZoneId": "Australia/Melbourne",
+      "latitude": -37.9519134,
+      "longitude": 145.1664198
+    },
+    {
+      "id": "shell-v-power-motorsport-park",
+      "name": "Shell V-Power Motorsport Park",
+      "location": "Tailem Bend, South Australia",
+      "countryCode": "AU",
+      "timeZoneId": "Australia/Adelaide",
+      "latitude": -35.308333,
+      "longitude": 139.516667
+    },
+    {
+      "id": "surfers-paradise-street-circuit",
+      "name": "Surfers Paradise Street Circuit",
+      "location": "Surfers Paradise, Queensland",
+      "countryCode": "AU",
+      "timeZoneId": "Australia/Brisbane",
+      "latitude": -27.985563,
+      "longitude": 153.4266818
+    },
+    {
+      "id": "sydney-motorsport-park",
+      "name": "Sydney Motorsport Park",
+      "location": "Eastern Creek, New South Wales",
+      "countryCode": "AU",
+      "timeZoneId": "Australia/Sydney",
+      "latitude": -33.8058738,
+      "longitude": 150.8679485
+    },
+    {
+      "id": "taupo-international-motorsport-park",
+      "name": "Taupo International Motorsport Park",
+      "location": "Taupo, Waikato",
+      "countryCode": "NZ",
+      "timeZoneId": "Pacific/Auckland",
+      "latitude": -38.66152,
+      "longitude": 176.149442
     }
   ],
   "events": [
+    {
+      "id": "supercars-2026-sydney-motorsport-park",
+      "seriesId": "supercars",
+      "trackId": "sydney-motorsport-park",
+      "name": "Dunlop Sydney 500",
+      "startDate": "2026-02-20",
+      "endDate": "2026-02-22",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2026-melbourne-grand-prix-circuit",
+      "seriesId": "supercars",
+      "trackId": "melbourne-grand-prix-circuit",
+      "name": "Melbourne SuperSprint",
+      "startDate": "2026-03-05",
+      "endDate": "2026-03-08",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2026-taupo-international-motorsport-park",
+      "seriesId": "supercars",
+      "trackId": "taupo-international-motorsport-park",
+      "name": "ITM Taup\u014D Super 440",
+      "startDate": "2026-04-10",
+      "endDate": "2026-04-12",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2026-euromarque-motorsport-park",
+      "seriesId": "supercars",
+      "trackId": "euromarque-motorsport-park",
+      "name": "ITM Christchurch Super 440",
+      "startDate": "2026-04-16",
+      "endDate": "2026-04-19",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2026-buckby-motors-symmons-plains-raceway",
+      "seriesId": "supercars",
+      "trackId": "buckby-motors-symmons-plains-raceway",
+      "name": "Tyrepower Tasmania Super 440",
+      "startDate": "2026-05-22",
+      "endDate": "2026-05-24",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2026-hidden-valley-raceway",
+      "seriesId": "supercars",
+      "trackId": "hidden-valley-raceway",
+      "name": "Betr Darwin Triple Crown",
+      "startDate": "2026-06-19",
+      "endDate": "2026-06-21",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2026-reid-park-street-circuit",
+      "seriesId": "supercars",
+      "trackId": "reid-park-street-circuit",
+      "name": "NTI Townsville 500",
+      "startDate": "2026-07-10",
+      "endDate": "2026-07-12",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2026-motormall-wanneroo-raceway",
+      "seriesId": "supercars",
+      "trackId": "motormall-wanneroo-raceway",
+      "name": "Bosch Power Tools Perth Super 440",
+      "startDate": "2026-07-31",
+      "endDate": "2026-08-02",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2026-queensland-raceway",
+      "seriesId": "supercars",
+      "trackId": "queensland-raceway",
+      "name": "Century Batteries Ipswich Super 440",
+      "startDate": "2026-08-21",
+      "endDate": "2026-08-23",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2026-shell-v-power-motorsport-park",
+      "seriesId": "supercars",
+      "trackId": "shell-v-power-motorsport-park",
+      "name": "Airtouch 500 at The Bend",
+      "startDate": "2026-09-11",
+      "endDate": "2026-09-13",
+      "status": "DateTba",
+      "sessions": []
+    },
     {
       "id": "supercars-2026-bathurst-1000",
       "seriesId": "supercars",
@@ -28,17 +254,178 @@
       "name": "Bathurst 1000",
       "startDate": "2026-10-08",
       "endDate": "2026-10-11",
-      "status": "Confirmed",
-      "sessions": [
-        {
-          "id": "race-30",
-          "name": "Race 30",
-          "type": "Race",
-          "startUtc": "2026-10-11T00:30:00Z",
-          "startLocal": "2026-10-11T11:30:00",
-          "estimatedDuration": "07:00:00"
-        }
-      ]
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2026-surfers-paradise-street-circuit",
+      "seriesId": "supercars",
+      "trackId": "surfers-paradise-street-circuit",
+      "name": "Boost Mobile Gold Coast 500",
+      "startDate": "2026-10-23",
+      "endDate": "2026-10-25",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2026-sandown-raceway",
+      "seriesId": "supercars",
+      "trackId": "sandown-raceway",
+      "name": "Penrite Oil Sandown 500",
+      "startDate": "2026-11-06",
+      "endDate": "2026-11-08",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2026-adelaide-street-circuit",
+      "seriesId": "supercars",
+      "trackId": "adelaide-street-circuit",
+      "name": "BP Adelaide Grand Final",
+      "startDate": "2026-11-26",
+      "endDate": "2026-11-29",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2027-sydney-motorsport-park",
+      "seriesId": "supercars",
+      "trackId": "sydney-motorsport-park",
+      "name": "Dunlop Sydney Super 440",
+      "startDate": "2027-02-26",
+      "endDate": "2027-02-28",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2027-buckby-motors-symmons-plains-raceway",
+      "seriesId": "supercars",
+      "trackId": "buckby-motors-symmons-plains-raceway",
+      "name": "Tyrepower Tasmania Super 440",
+      "startDate": "2027-03-12",
+      "endDate": "2027-03-14",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2027-melbourne-grand-prix-circuit",
+      "seriesId": "supercars",
+      "trackId": "melbourne-grand-prix-circuit",
+      "name": "Melbourne SuperSprint",
+      "startDate": "2027-04-01",
+      "endDate": "2027-04-04",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2027-euromarque-motorsport-park",
+      "seriesId": "supercars",
+      "trackId": "euromarque-motorsport-park",
+      "name": "ITM Christchurch Super 440",
+      "startDate": "2027-05-07",
+      "endDate": "2027-05-09",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2027-taupo-international-motorsport-park",
+      "seriesId": "supercars",
+      "trackId": "taupo-international-motorsport-park",
+      "name": "ITM Taup\u014D Super 440",
+      "startDate": "2027-05-14",
+      "endDate": "2027-05-16",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2027-hidden-valley-raceway",
+      "seriesId": "supercars",
+      "trackId": "hidden-valley-raceway",
+      "name": "Darwin Triple Crown",
+      "startDate": "2027-06-18",
+      "endDate": "2027-06-20",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2027-reid-park-street-circuit",
+      "seriesId": "supercars",
+      "trackId": "reid-park-street-circuit",
+      "name": "NTI Townsville 500",
+      "startDate": "2027-07-09",
+      "endDate": "2027-07-11",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2027-motormall-wanneroo-raceway",
+      "seriesId": "supercars",
+      "trackId": "motormall-wanneroo-raceway",
+      "name": "Bosch Power Tools Perth Super 440",
+      "startDate": "2027-08-06",
+      "endDate": "2027-08-08",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2027-sandown-raceway",
+      "seriesId": "supercars",
+      "trackId": "sandown-raceway",
+      "name": "Penrite Oil Sandown 500 Enduro",
+      "startDate": "2027-08-27",
+      "endDate": "2027-08-29",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2027-shell-v-power-motorsport-park",
+      "seriesId": "supercars",
+      "trackId": "shell-v-power-motorsport-park",
+      "name": "Airtouch 500 at The Bend",
+      "startDate": "2027-09-17",
+      "endDate": "2027-09-19",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2027-bathurst-1000",
+      "seriesId": "supercars",
+      "trackId": "mount-panorama",
+      "name": "Bathurst 1000",
+      "startDate": "2027-10-07",
+      "endDate": "2027-10-10",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2027-surfers-paradise-street-circuit",
+      "seriesId": "supercars",
+      "trackId": "surfers-paradise-street-circuit",
+      "name": "Boost Mobile Gold Coast 500",
+      "startDate": "2027-10-22",
+      "endDate": "2027-10-24",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2027-phillip-island-grand-prix-circuit",
+      "seriesId": "supercars",
+      "trackId": "phillip-island-grand-prix-circuit",
+      "name": "Phillip Island 500",
+      "startDate": "2027-11-05",
+      "endDate": "2027-11-07",
+      "status": "DateTba",
+      "sessions": []
+    },
+    {
+      "id": "supercars-2027-adelaide-street-circuit",
+      "seriesId": "supercars",
+      "trackId": "adelaide-street-circuit",
+      "name": "bp Adelaide Grand Final",
+      "startDate": "2027-11-25",
+      "endDate": "2027-11-28",
+      "status": "DateTba",
+      "sessions": []
     }
   ]
 }

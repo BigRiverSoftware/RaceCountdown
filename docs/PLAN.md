@@ -6,6 +6,8 @@ A single-purpose .NET MAUI app for **Windows and Android** that counts down to t
 
 Version 1 shows one event. The data model, data feed and UI are built so that more events, series and tracks around the world can be added later without a rewrite.
 
+**Update, version 1.1 (2026-12):** the app follows every Supercars Championship race in turn and is renamed "Supercars Countdown" (D12). The design is in `docs/superpowers/specs/2026-12-16-supercars-season-countdown-design.md`.
+
 ### Goals
 - Accurate countdown to the green-flag time of the next Bathurst Supercars race, correct in every time zone and across daylight-saving changes.
 - No manual updates: the app finds the next race start time on its own.
@@ -36,7 +38,7 @@ Version 1 shows one event. The data model, data feed and UI are built so that mo
 | D9 | Time handling | Store the UTC instant, the local wall-clock time and the track's IANA time zone. Use `TimeProvider` for testability. | Countdown maths runs on UTC instants. The track-local time is kept for display and for checking the data. |
 | D10 | Publisher and app identity | Publisher **Big River Software**. App id **`au.bigriversoftware.bathurstcountdown`**. Windows identity details are in §10. | Reverse-DNS form of the company domain `bigriversoftware.au`, unique to this app. Kept stable forever, because changing it makes the app a different app. |
 | D11 | Distribution (v1) | **Sideloaded only**: a signed APK for Android and a signed MSIX for Windows, both attached to GitHub Releases. | Your choice. Store publishing can come later without changing the app id. |
-| D12 | Which race counts | **Only the Bathurst 1000 main race.** Filter: series `supercars`, track `mount-panorama`, event name contains "Bathurst 1000", session type `Race`. | Your choice. Practice, qualifying, the Top 10 Shootout and support categories are ignored. |
+| D12 | Which race counts | **All Supercars Championship races** (from 1.1). Filter `EventFilter.ChampionshipRaces`: series `supercars`, session type `Race`, any track, any event. The app counts down to each race in turn, and a round whose times aren't published yet shows as "TBA" rather than being skipped. 1.0.x followed only the Bathurst 1000 main race (`Bathurst1000MainRace`, still in Core). | Your choice (2026-12-16). Practice, qualifying, the Top 10 Shootout and support categories are ignored. |
 | D13 | Between seasons | Show **"TBA"** until next year's race start time is published. No estimated dates. | Your choice. The app never shows a countdown to a guessed date. |
 | D14 | Feed hosting | **GitHub Pages** on this repository, so the repository will be public. | Your choice. Free, versioned, and published straight from the feed Action. |
 
@@ -128,7 +130,7 @@ Example feed record:
 ```
 
 **Future multi-event support is built in from the start:**
-- The app keeps a list of "followed" filters (by series, track or event). v1 hard-codes one (D12): `series = supercars AND track = mount-panorama AND event name contains "Bathurst 1000" AND sessionType = Race`.
+- The app keeps a list of "followed" filters (by series, track or event). The app hard-codes one (D12): `series = supercars AND sessionType = Race`, any track and any event (`EventFilter.ChampionshipRaces`). 1.0.x used `series = supercars AND track = mount-panorama AND event name contains "Bathurst 1000" AND sessionType = Race`.
 - The UI is driven by `IReadOnlyList<CountdownItem>`. v1 shows the first item. Later versions show a carousel or list and a picker.
 - Widgets store their filter per widget instance, so different widgets can show different events later.
 - Adding a new track or series means adding data to the feed. No app release is needed.
@@ -138,7 +140,7 @@ Example feed record:
 ## 5. Data acquisition
 
 ### 5.1 Feed pipeline (server side, `tools/EventFeedBuilder` + GitHub Actions)
-1. **Fetch** from the sources listed below, in priority order.
+1. **Fetch** from the sources listed below. Since 2026-12 this is racingcalendar.net: this season's and next season's championship pages, plus each venue's circuit page.
 2. **Parse** each source into the `RaceEvent`/`Session` model.
 3. **Merge**. Precedence: `overrides.json` > official Supercars event page > secondary sources.
 4. **Validate**:
@@ -146,9 +148,11 @@ Example feed record:
    - `startUtc` must match `startLocal` converted with the track's `TimeZoneId`.
    - The race start must fall inside the event's `startDate`..`endDate`.
    - A start time must not move by more than 7 days since the last publish without a manual override. This protects against a bad parse.
-   - At least one future Bathurst 1000 main race must exist, or the event must be marked `DateTba`. `DateTba` is the normal state between seasons; the app shows "TBA" and no countdown (D13).
+   - A round's start date must not move by more than 7 days without a manual override. The calendar source is community-edited.
+   - A round that had upcoming championship races in the last feed must not lose all of them.
+   - Something must be upcoming across the whole season: a future championship race, an upcoming dated round (a `DateTba` round counts), or an undated `DateTba` placeholder. `DateTba` is the normal state for a round whose times aren't published, and between seasons; the app shows "TBA" and no countdown to a guessed time (D13).
 5. **Publish** `events.json` (plus an ETag/hash) to GitHub Pages. If validation fails, publish nothing: the job fails, GitHub notifies the maintainer, and the previous good feed stays live.
-6. **Schedule**: daily all year, and every 6 hours during race week.
+6. **Schedule**: daily all year. After each scheduled run a keep-alive job re-enables the workflow through GitHub's API, so the 60-day inactivity rule doesn't switch it off.
 
 ### 5.2 Candidate public sources
 | Source | What it gives | Notes |
@@ -156,7 +160,8 @@ Example feed record:
 | `supercars.com/calendar` | Event names, dates, event URLs | JavaScript-rendered (Next.js). Parse the rendered HTML or the embedded/API data the page uses, and check the network calls during spike S1. |
 | `supercars.com/events/<year>-bathurst-1000` | Session schedule, e.g. "Sun 11 Oct 11:30 AM" (track-local, no zone given) | This is where the race start time comes from. Read it as `Australia/Sydney` local time. |
 | Wikipedia "<year> Supercars Championship" (MediaWiki API) | Calendar dates | Stable, structured fallback for dates. Usually has no start times. |
-| `overrides.json` (hand-curated) | Anything | Lets the maintainer fix data immediately without an app release. |
+| racingcalendar.net season and circuit pages | Round names, dates, circuits, locations and coordinates | **The source in use since 2026-12-16**, after supercars.com began answering every automated request with a Cloudflare challenge. No session times. Community-edited, so round date moves are checked. |
+| `overrides.json` (hand-curated) | Anything | Lets the maintainer fix data immediately without an app release, and is the only source of race times while the calendar source has none. |
 
 The pipeline checks `robots.txt` and the site's terms, sends an honest User-Agent, and fetches only a few pages a day.
 
@@ -373,5 +378,5 @@ All artwork is original. No Supercars or Bathurst 1000 logos or trademarked mark
 | Publisher identity | Big River Software, `au.bigriversoftware.bathurstcountdown` | D10, §10 |
 | Distribution | Sideloaded to start with | D11, Phase 6 |
 | Feed hosting | GitHub Pages; the repo will be public | D14 |
-| Which race counts | Bathurst 1000 main race only | D12 |
+| Which race counts | Bathurst 1000 main race only in 1.0.x; every championship race from 1.1 | D12 |
 | Between seasons | Show "TBA" | D13, §6 |

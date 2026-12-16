@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/icons/bathurst-icon-180.png" width="128" height="128" alt="Bathurst Countdown app icon: a stopwatch with the Mount Panorama circuit on its face">
+  <img src="docs/icons/bathurst-icon-180.png" width="128" height="128" alt="Supercars Countdown app icon: a stopwatch with the Mount Panorama circuit on its face">
 </p>
 
-<h1 align="center">Bathurst Countdown</h1>
+<h1 align="center">Supercars Countdown</h1>
 
 <p align="center">
   <a href="https://github.com/BigRiverSoftware/RaceCountdown/actions/workflows/release.yml"><img src="https://github.com/BigRiverSoftware/RaceCountdown/actions/workflows/release.yml/badge.svg" alt="Release build"></a>
@@ -19,7 +19,7 @@
   <a href="https://github.com/BigRiverSoftware/RaceCountdown/stargazers"><img src="https://img.shields.io/github/stars/BigRiverSoftware/RaceCountdown?style=flat" alt="Stars"></a>
 </p>
 
-A .NET MAUI app by **Big River Software** for **Windows** and **Android** with one job: counting down to the start of the next **Bathurst 1000** Supercars race at **Mount Panorama, Bathurst**.
+A .NET MAUI app by **Big River Software** for **Windows** and **Android** with one job: counting down to the start of the next **Supercars Championship** race, round by round through the whole season, from the opening round to the Bathurst 1000 and the finale.
 
 App id: `au.bigriversoftware.bathurstcountdown`
 
@@ -27,9 +27,10 @@ App id: `au.bigriversoftware.bathurstcountdown`
 
 ## Features
 
-- **Live countdown** to the green flag of the Bathurst 1000 main race in days, hours, minutes and seconds. Shows the start time in both your local time and Bathurst time.
-- **"TBA" between seasons.** Until next year's start time is published, the app shows "TBA" and never counts down to a guessed date.
-- **Updates itself.** Race times come from a public event feed built from public web sources. After a race starts, the app moves on to the next one without an app update.
+- **Every championship race in turn.** Race 1, then Race 2, then the next round, at any venue in Australia or New Zealand, or any new one added to the calendar.
+- **Live countdown** to the green flag in days, hours, minutes and seconds. Shows the start time in both your local time and the track's time.
+- **"TBA" until a time is published.** A round whose race times aren't known yet shows its name, venue and dates with "TBA". Between seasons the app shows the next round, or "Next round / TBA". It never counts down to a guessed time.
+- **Updates itself.** The calendar comes from a public event feed built daily from public web sources. After a race starts, the app moves on to the next one without an app update, and a new season, round or venue needs no app update either.
 - **Works offline.** The last downloaded schedule is cached, and the app ships with a built-in snapshot for first launch.
 - **Home-screen widgets:**
   - **Android:** three widgets in the picker:
@@ -38,7 +39,7 @@ App id: `au.bigriversoftware.bathurstcountdown`
     - A 1×1 widget that shows days to go, then hours:minutes on race day, then a live minutes:seconds countdown for the final 30 minutes.
   - **Windows 11:** a Widgets Board widget (small, medium and large) showing days, hours and minutes, built with Adaptive Cards.
 - **Artwork:** a stopwatch icon with the Mount Panorama circuit on its face, over a sunny day on the Mountain: blue sky, green hills, a red-and-white kerb and orange race-timing accents. See the [design system](docs/design-system/README.md).
-- **Ready for more events.** The data model supports multiple series, tracks and events worldwide. v1 shows only Bathurst.
+- **Ready for more series.** The data model supports multiple series, tracks and events worldwide.
 
 ## Platform support
 
@@ -99,8 +100,8 @@ dotnet test tests/EventFeedBuilder.Tests
 `tools/dev/Register-WindowsApp.ps1` registers a local build as a packaged app, so you can try the Windows widget without Visual Studio. It uninstalls the package first, which also removes pinned widgets.
 
 ### Adding the widget
-- **Android:** long-press the home screen → *Widgets* → *Bathurst Countdown* → drag it into place.
-- **Windows 11:** open the Widgets Board (<kbd>Win</kbd>+<kbd>W</kbd>) → *+ Add widgets* → *Bathurst Countdown*. The app must be installed as a package: deploy from Visual Studio or install the MSIX.
+- **Android:** long-press the home screen → *Widgets* → *Supercars Countdown* → drag it into place.
+- **Windows 11:** open the Widgets Board (<kbd>Win</kbd>+<kbd>W</kbd>) → *+ Add widgets* → *Supercars Countdown*. The app must be installed as a package: deploy from Visual Studio or install the MSIX.
 
 ### Changing the artwork
 The icon and backgrounds are the PNG masters in `docs/icons` and `docs/backgrounds`. After changing them:
@@ -117,15 +118,16 @@ Then delete `src/RaceCountdown/obj/<config>/<tfm>/resizetizer` before the next b
 
 ```
  public sources ──► EventFeedBuilder (GitHub Action, daily) ──► events.json (GitHub Pages)
- (supercars.com,        parse · merge overrides · validate              │
+ (racingcalendar.net,   parse · merge overrides · validate              │
   overrides.json)                                                       ▼
                                                          app + widgets (cached on device)
 ```
 
 - The app never scrapes websites. It downloads one small, validated JSON feed from <https://bigriversoftware.github.io/RaceCountdown/events.json>.
-- The feed is rebuilt daily, and more often in race week. If any check fails, nothing is published and the previous feed stays live.
-- If a start time is wrong or changes late, add a correction to [`feed/overrides.json`](feed/overrides.json). The next feed run publishes it.
-- Times are stored as UTC instants together with the track's IANA time zone (`Australia/Sydney`), so daylight saving is handled correctly.
+- The feed is rebuilt daily from this season's and next season's calendars on [racingcalendar.net](https://www.racingcalendar.net/championship/supercars-championship). Every round is published with its name, venue and dates. New venues are picked up automatically: each one's location and coordinates come from its circuit page, and its time zone is worked out from the coordinates.
+- If any check fails, nothing is published and the previous feed stays live.
+- The calendar source has dates but no session times, so rounds show "TBA" for the race time. Race times are optional: to publish one, or to correct a round, add the event to [`feed/overrides.json`](feed/overrides.json). The next feed run publishes it.
+- Times are stored as UTC instants together with the track's IANA time zone (for example `Australia/Sydney`), so daylight saving is handled correctly.
 
 The feed schema and the rules for validating and publishing are in [docs/PLAN.md § 4–5](docs/PLAN.md#4-data-model-future-proofed-for-many-events) and [feed/README.md](feed/README.md).
 
@@ -135,7 +137,7 @@ The feed schema and the rules for validating and publishing are in [docs/PLAN.md
 |----------|---------|--------|
 | [Release](.github/workflows/release.yml) | Push a `v1.2.3` or `v1.2.3.4` tag, or run by hand | APK and MSIX signed with the release keys, with `SHA256SUMS.txt`, on a GitHub Release |
 | [Developer test build](.github/workflows/dev-release.yml) | Run by hand | Test-signed APK and MSIX on a GitHub pre-release |
-| [Publish feed](.github/workflows/publish-feed.yml) | Daily schedule, or run by hand | `events.json` on GitHub Pages |
+| [Publish feed](.github/workflows/publish-feed.yml) | Daily schedule, or run by hand. Each scheduled run also re-enables the workflow, so GitHub doesn't switch it off after 60 quiet days. | `events.json` on GitHub Pages |
 
 ## Project structure
 
@@ -163,11 +165,12 @@ docs/PROGRESS.md            Progress by phase
 - [x] Phase 5: Windows 11 widget
 - [ ] Phase 6: signed sideload releases (APK and MSIX) on GitHub Releases
 - [ ] Later: Microsoft Store and Google Play
-- [ ] Later: more tracks and series, notifications, per-widget event choice
+- [x] Version 1.1: every Supercars Championship race, renamed Supercars Countdown
+- [ ] Later: more series, notifications, per-widget event choice
 
 ## Disclaimer
 
-Bathurst Countdown is an independent app by Big River Software. It is not affiliated with, endorsed by or connected to Supercars Australia, the Bathurst 1000 or Mount Panorama Circuit. All artwork is original. Race times come from publicly available information and may change; check official sources before planning travel.
+Supercars Countdown is an independent app by Big River Software. It is not affiliated with, endorsed by or connected to Supercars Australia, any event or any circuit. All artwork is original. Race times come from publicly available information and may change; check official sources before planning travel.
 
 ## License
 
