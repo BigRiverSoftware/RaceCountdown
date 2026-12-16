@@ -21,7 +21,7 @@ Key: `[ ]` not started · `[~]` in progress · `[x]` done (commit noted)
 
 ## Stage 2: The countdown rule (shared by the app and widgets)
 
-- [ ] **2.1 Next race, every race in turn** (plan Task 3). Race 1, then Race 2, then the next round. Rounds
+- [x] **2.1 Next race, every race in turn** (plan Task 3, commits `086e275`, `cfbb33d`). Race 1, then Race 2, then the next round. Rounds
   without times aren't skipped, cancelled rounds are, and last season's rounds are ignored when the calendar
   shows two seasons. Includes a test that the old Bathurst-only selection still behaves the same for installed
   1.0.x apps.
@@ -75,6 +75,12 @@ Key: `[ ]` not started · `[~]` in progress · `[x]` done (commit noted)
    would have put Darwin on a fixed UTC+10 zone, 30 minutes out. Now the table zone is kept and the mismatch is
    flagged (`ResolvedTrack.OffsetMismatch`). Task 4 must log it as a notice. Zones are worked out only for regions
    that aren't in the table.
+
+**Stage 2 (2026-12-16): one addition to the plan.** Undated placeholders no longer count as the next round, so
+a feed between seasons that held only the undated Bathurst placeholder started failing the publish check. That
+broke the existing test `A_between_seasons_feed_with_a_placeholder_passes`. `PublishChecks.Run` now accepts an
+undated Bathurst `DateTba` placeholder (commit `cfbb33d`). Task 5 (3.3) replaces this check with the season-wide
+one, which has the same exemption.
 
 **Risk for Stage 3:** on 2026-12-16, supercars.com/events/* answered a plain HTTP client with a Cloudflare
 challenge (HTTP 403, "Just a moment..."). This may also affect the live fixture fetch in 3.1 and the daily job.
