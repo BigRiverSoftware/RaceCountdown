@@ -68,7 +68,7 @@ public class PublishChecksTests
     public void A_start_time_that_moves_more_than_a_week_is_rejected_unless_overridden()
     {
         var feed = BuildFixtureFeed(Fixtures.SavedOn);
-        var ev = feed.Events[0];
+        var ev = feed.Events.Single(e => e.Id == "supercars-2026-bathurst-1000");
         var race = ev.Sessions[0];
         var previous = feed with { Events = [ev with { Sessions = [race with { StartUtc = race.StartUtc.AddDays(-8) }] }] };
 
@@ -80,7 +80,7 @@ public class PublishChecksTests
     public void A_small_move_is_allowed()
     {
         var feed = BuildFixtureFeed(Fixtures.SavedOn);
-        var ev = feed.Events[0];
+        var ev = feed.Events.Single(e => e.Id == "supercars-2026-bathurst-1000");
         var previous = feed with { Events = [ev with { Sessions = [ev.Sessions[0] with { StartUtc = ev.Sessions[0].StartUtc.AddHours(-2) }] }] };
 
         Assert.Empty(PublishChecks.CheckMoves(feed, previous, NoOverrides));

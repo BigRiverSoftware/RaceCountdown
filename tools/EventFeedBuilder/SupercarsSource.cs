@@ -28,7 +28,7 @@ public sealed class HttpSupercarsSource(HttpClient http) : ISupercarsSource
     {
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
         var http = new HttpClient { BaseAddress = BaseAddress, Timeout = TimeSpan.FromSeconds(30) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd($"BathurstCountdownFeedBuilder/{version} (+https://bigriversoftware.au)");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd($"SupercarsCountdownFeedBuilder/{version} (+https://bigriversoftware.au)");
         return http;
     }
 

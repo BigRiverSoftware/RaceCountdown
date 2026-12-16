@@ -1,5 +1,6 @@
 {
-  // Hand-curated data for tools/EventFeedBuilder. See feed/README.md.
+  // Optional corrections for tools/EventFeedBuilder. See feed/README.md. Only the series and the Bathurst track are required;
+  // other rounds' tracks are derived from the calendar, and a track or event here replaces the derived or scraped one.
   "series": [
     {
       "id": "supercars",

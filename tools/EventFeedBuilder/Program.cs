@@ -45,7 +45,7 @@ try
         return 1;
     }
 
-    foreach (var entry in FeedBuilder.BathurstEntries(calendar))
+    foreach (var entry in calendar)
     {
         var page = await source.GetEventPageAsync(entry.Slug, CancellationToken.None);
         if (page is not null)
@@ -62,7 +62,12 @@ catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException o
     return 2;
 }
 
-var feed = FeedBuilder.Build(calendar, sessionsBySlug, overrides, now);
+var (feed, notices) = FeedBuilder.BuildWithNotices(calendar, sessionsBySlug, overrides, now);
+foreach (var notice in notices)
+{
+    Console.WriteLine($"::notice::{notice}");
+}
+
 var json = FeedSerializer.Serialize(feed);
 var overriddenIds = overrides.Events.Select(e => e.Id).ToHashSet();
 

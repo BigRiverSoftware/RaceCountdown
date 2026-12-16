@@ -6,9 +6,10 @@ using RaceCountdown.Core.Models;
 namespace EventFeedBuilder;
 
 /// <summary>
-/// The hand-curated <c>feed/overrides.json</c>. It holds the reference data for series and tracks (the
-/// scraped pages have no time zones or coordinates) and any events that must replace the scraped ones.
-/// An override event replaces the scraped event with the same id completely, or is added if there is none.
+/// The hand-curated <c>feed/overrides.json</c>: optional corrections. It holds the series, the Bathurst track,
+/// and any other track or event that must replace what the builder works out from the scraped pages (other
+/// rounds' tracks are derived from their location, so they need no entry here; one with the same id as a derived
+/// track replaces it, and the scraped pages have no coordinates). An override event replaces the scraped event with the same id completely, or is added if there is none.
 /// </summary>
 public sealed record FeedOverrides(
     IReadOnlyList<Series> Series,

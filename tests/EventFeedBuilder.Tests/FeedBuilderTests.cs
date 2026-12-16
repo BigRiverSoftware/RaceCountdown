@@ -25,8 +25,7 @@ public class FeedBuilderTests
 
         var feed = FeedBuilder.Build(calendar, sessions, Fixtures.Overrides(), Fixtures.SavedOn);
 
-        var ev = Assert.Single(feed.Events);
-        Assert.Equal("supercars-2026-bathurst-1000", ev.Id);
+        var ev = Assert.Single(feed.Events, e => e.Id == "supercars-2026-bathurst-1000");
         Assert.Equal("Bathurst 1000", ev.Name);
         Assert.Equal(EventStatus.Confirmed, ev.Status);
         Assert.Equal((new DateOnly(2026, 10, 8), new DateOnly(2026, 10, 11)), (ev.StartDate!.Value, ev.EndDate!.Value));
@@ -36,7 +35,110 @@ public class FeedBuilderTests
         Assert.Equal(new DateTimeOffset(2026, 10, 11, 0, 30, 0, TimeSpan.Zero), race.StartUtc);
         Assert.Equal(TimeSpan.FromHours(7), race.EstimatedDuration);
         Assert.Equal(Fixtures.SavedOn, feed.GeneratedUtc);
-        Assert.Equal("mount-panorama", Assert.Single(feed.Tracks).Id);
+        Assert.Contains(feed.Tracks, t => t.Id == "mount-panorama");
+    }
+
+    private static async Task<IReadOnlyList<CalendarEntry>> Calendar2026() =>
+        SupercarsParser.ParseCalendar(await new DirectorySupercarsSource(Fixtures.Directory).GetCalendarAsync(CancellationToken.None));
+
+    private static readonly IReadOnlyDictionary<string, IReadOnlyList<SourceSession>> NoPages = new Dictionary<string, IReadOnlyList<SourceSession>>();
+
+    [Fact]
+    public async Task Builds_every_2026_round()
+    {
+        var calendar = await Calendar2026();
+
+        var result = FeedBuilder.BuildWithNotices(calendar, NoPages, Fixtures.Overrides(), Fixtures.SavedOn);
+
+        Assert.Equal(14, result.Feed.Events.Count(e => e.StartDate is not null));
+        var trackIds = result.Feed.Tracks.Select(t => t.Id).ToHashSet();
+        Assert.All(result.Feed.Events, e => Assert.Contains(e.TrackId, trackIds));
+        var taupo = Assert.Single(result.Feed.Events, e => e.Name.Contains("Taup"));
+        Assert.Equal("ITM Taupō Super 440", taupo.Name);
+        Assert.Equal("taupo-nz", taupo.TrackId);
+        Assert.Equal("Pacific/Auckland", result.Feed.Tracks.Single(t => t.Id == "taupo-nz").TimeZoneId);
+        Assert.Equal(2, result.Notices.Count);
+        Assert.Contains(result.Notices, n => n.StartsWith("Track 'launceston-tas'", StringComparison.Ordinal) && n.EndsWith("Australia/Hobart was kept.", StringComparison.Ordinal));
+        Assert.Contains(result.Notices, n => n.StartsWith("Track 'darwin-nt'", StringComparison.Ordinal) && n.EndsWith("Australia/Darwin was kept.", StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Notices, n => n.Contains("worked out"));
+    }
+
+    [Fact]
+    public async Task Bathurst_ids_name_and_track_are_unchanged()
+    {
+        var feed = FeedBuilder.Build(await Calendar2026(), NoPages, Fixtures.Overrides(), Fixtures.SavedOn);
+
+        var ev = Assert.Single(feed.Events, e => e.Id == "supercars-2026-bathurst-1000");
+        Assert.Equal("Bathurst 1000", ev.Name);
+        Assert.Equal("mount-panorama", ev.TrackId);
+        Assert.Equal("Mount Panorama Circuit", feed.Tracks.Single(t => t.Id == "mount-panorama").Name);
+    }
+
+    [Fact]
+    public async Task A_multi_race_round_has_every_championship_race()
+    {
+        var entry = (await Calendar2026()).First(e => !FeedBuilder.BathurstSlug().IsMatch(e.Slug));
+        var tz = entry.Start.Offset;
+        SourceSession Session(string name, string type, string series, int hour) =>
+            new(name, type, series, new DateTimeOffset(entry.Start.Year, entry.Start.Month, entry.Start.Day, hour, 0, 0, tz), null);
+        var sessions = new Dictionary<string, IReadOnlyList<SourceSession>>
+        {
+            [entry.Slug] =
+            [
+                Session("Race 2", "Race", "Repco Supercars Championship", 15),
+                Session("Super2 Race 1", "Race", "DUNLOP Super2 Series", 12),
+                Session("Practice 1", "Practice", "Repco Supercars Championship", 9),
+                Session("Race 1", "Race", "Repco Supercars Championship", 13),
+            ],
+        };
+
+        var ev = Assert.Single(FeedBuilder.Build([entry], sessions, Fixtures.Overrides(), Fixtures.SavedOn).Events, e => e.Id == $"supercars-{entry.Slug}");
+
+        Assert.Equal(["Race 1", "Race 2"], ev.Sessions.Select(s => s.Name));
+        Assert.All(ev.Sessions, s => Assert.Equal(SessionType.Race, s.Type));
+        Assert.Equal(EventStatus.Confirmed, ev.Status);
+    }
+
+    [Fact]
+    public void Rounds_at_the_same_location_share_one_track()
+    {
+        var a = new CalendarEntry("2026-melbourne-a", "2026 Melbourne A", "Melbourne, VIC",
+            new DateTimeOffset(2026, 3, 5, 0, 0, 0, TimeSpan.FromHours(11)), new DateTimeOffset(2026, 3, 8, 0, 0, 0, TimeSpan.FromHours(11)));
+        var b = a with { Slug = "2026-melbourne-b", Title = "2026 Melbourne B",
+            Start = new DateTimeOffset(2026, 9, 3, 0, 0, 0, TimeSpan.FromHours(10)), End = new DateTimeOffset(2026, 9, 6, 0, 0, 0, TimeSpan.FromHours(10)) };
+
+        var feed = FeedBuilder.Build([a, b], NoPages, Fixtures.Overrides(), Fixtures.SavedOn);
+
+        Assert.Single(feed.Tracks, t => t.Id == "melbourne-vic");
+        Assert.All(feed.Events.Where(e => e.Id.Contains("melbourne")), e => Assert.Equal("melbourne-vic", e.TrackId));
+    }
+
+    [Fact]
+    public void A_new_country_is_added_with_a_notice()
+    {
+        var offset = TimeSpan.FromHours(8);
+        var entry = new CalendarEntry("2027-kuala-lumpur", "2027 Kuala Lumpur Supercars", "Kuala Lumpur, Malaysia",
+            new DateTimeOffset(2027, 5, 7, 9, 0, 0, offset), new DateTimeOffset(2027, 5, 9, 17, 0, 0, offset));
+
+        var result = FeedBuilder.BuildWithNotices([entry], NoPages, Fixtures.Overrides(), Fixtures.SavedOn);
+
+        var track = Assert.Single(result.Feed.Tracks, t => t.Id == "kuala-lumpur-malaysia");
+        Assert.Equal("Etc/GMT-8", track.TimeZoneId);
+        Assert.Equal("Track 'kuala-lumpur-malaysia' (Kuala Lumpur, Malaysia): time zone Etc/GMT-8 was worked out from the race times.",
+            Assert.Single(result.Notices, n => n.Contains("kuala-lumpur")));
+    }
+
+    [Fact]
+    public async Task A_track_override_replaces_the_derived_track()
+    {
+        var calendar = await Calendar2026();
+        var custom = new Track("taupo-nz", "Taupō International Motorsport Park", "Taupō, NZ", "NZ", "Pacific/Auckland", -38.74, 176.08);
+        var overrides = Fixtures.Overrides();
+
+        var feed = FeedBuilder.Build(calendar, NoPages, overrides with { Tracks = [.. overrides.Tracks, custom] }, Fixtures.SavedOn);
+
+        Assert.Same(custom, Assert.Single(feed.Tracks, t => t.Id == "taupo-nz"));
+        Assert.Equal(feed.Tracks.Select(t => t.Id).Order(StringComparer.Ordinal), feed.Tracks.Select(t => t.Id));
     }
 
     [Fact]
@@ -96,10 +198,11 @@ public class FeedBuilderTests
     {
         var gold = Bathurst2026 with { Slug = "2026-gold-coast", Title = "2026 Gold Coast 500" };
 
-        var ev = Assert.Single(FeedBuilder.Build([gold], new Dictionary<string, IReadOnlyList<SourceSession>>(), Fixtures.Overrides(), Fixtures.SavedOn).Events);
+        var feed = FeedBuilder.Build([gold], new Dictionary<string, IReadOnlyList<SourceSession>>(), Fixtures.Overrides(), Fixtures.SavedOn);
 
-        Assert.Equal("supercars-2026-bathurst-1000", ev.Id);
-        Assert.Equal(EventStatus.DateTba, ev.Status);
+        var placeholder = Assert.Single(feed.Events, e => e.Id == "supercars-2026-bathurst-1000");
+        Assert.Equal(EventStatus.DateTba, placeholder.Status);
+        Assert.Contains(feed.Events, e => e.Id == "supercars-2026-gold-coast");
     }
 
     [Fact]
