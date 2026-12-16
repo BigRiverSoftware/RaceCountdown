@@ -87,14 +87,74 @@ public class PublishChecksTests
     }
 
     [Fact]
-    public void A_feed_with_no_future_race_and_no_tba_event_is_rejected()
+    public void A_feed_with_nothing_upcoming_fails()
     {
         var feed = BuildFixtureFeed(Fixtures.SavedOn);
-        var afterTheRace = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+        var afterTheSeason = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+        feed = feed with { Events = feed.Events.Where(e => e.Status != EventStatus.DateTba).ToList() };
 
         Assert.Contains(
-            PublishChecks.Run(FeedSerializer.Serialize(feed), feed, Schema, null, NoOverrides, afterTheRace),
-            e => e.Contains("no future Bathurst 1000"));
+            PublishChecks.Run(FeedSerializer.Serialize(feed), feed, Schema, null, NoOverrides, afterTheSeason),
+            e => e == "There is no future championship race, no upcoming dated round, and no upcoming event marked DateTba.");
+    }
+
+    [Fact]
+    public void A_feed_with_only_a_future_dated_tba_round_passes()
+    {
+        var feed = BuildFixtureFeed(Fixtures.SavedOn);
+        var afterTheSeason = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+        var round = feed.Events.First() with
+        {
+            Id = "supercars-2027-round-1",
+            StartDate = new DateOnly(2027, 3, 5),
+            EndDate = new DateOnly(2027, 3, 7),
+            Status = EventStatus.DateTba,
+            Sessions = [],
+        };
+        feed = feed with { Events = [round] };
+
+        Assert.DoesNotContain(
+            PublishChecks.Run(FeedSerializer.Serialize(feed), feed, Schema, null, NoOverrides, afterTheSeason),
+            e => e.Contains("no future championship race"));
+    }
+
+    private static (EventFeed Feed, EventFeed Previous, RaceEvent Round) LostRaces()
+    {
+        var previous = BuildFixtureFeed(Fixtures.SavedOn);
+        var round = previous.Events.First(e => e.Status == EventStatus.Confirmed
+            && e.Sessions.Any(s => s.StartUtc > Fixtures.SavedOn));
+        var feed = previous with
+        {
+            Events = previous.Events.Select(e => e.Id == round.Id ? e with { Sessions = [] } : e).ToList(),
+        };
+        return (feed, previous, round);
+    }
+
+    [Fact]
+    public void A_round_that_loses_its_races_fails()
+    {
+        var (feed, previous, round) = LostRaces();
+
+        Assert.Equal(
+            [$"Event '{round.Id}' had races in the previous feed but has none now. Add it to overrides.json if this is intended."],
+            PublishChecks.CheckLostRaces(feed, previous, NoOverrides, Fixtures.SavedOn));
+    }
+
+    [Fact]
+    public void An_overridden_round_that_loses_its_races_passes()
+    {
+        var (feed, previous, round) = LostRaces();
+
+        Assert.Empty(PublishChecks.CheckLostRaces(feed, previous, new HashSet<string> { round.Id }, Fixtures.SavedOn));
+    }
+
+    [Fact]
+    public void A_round_dropped_from_the_calendar_passes()
+    {
+        var (feed, previous, round) = LostRaces();
+        feed = feed with { Events = feed.Events.Where(e => e.Id != round.Id).ToList() };
+
+        Assert.Empty(PublishChecks.CheckLostRaces(feed, previous, NoOverrides, Fixtures.SavedOn));
     }
 
     [Theory]
@@ -109,5 +169,17 @@ public class PublishChecksTests
         var now = new DateTimeOffset(2026, 10, 11, 0, 30, 0, TimeSpan.Zero).AddDays(daysFromRace);
 
         Assert.Equal(expected, PublishChecks.IsRaceWeek(feed, now));
+    }
+
+    [Fact]
+    public void Race_week_is_any_championship_race_within_7_days()
+    {
+        var feed = BuildFixtureFeed(Fixtures.SavedOn);
+        var bathurst = feed.Events.Single(e => e.Id == "supercars-2026-bathurst-1000");
+        var race = bathurst.Sessions.First(s => s.Type == SessionType.Race);
+        var other = feed.Events.First(e => e.Id != bathurst.Id) with { Sessions = [race] };
+        feed = feed with { Events = [other] };
+
+        Assert.True(PublishChecks.IsRaceWeek(feed, race.StartUtc.AddDays(-3)));
     }
 }

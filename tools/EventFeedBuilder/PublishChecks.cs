@@ -30,15 +30,16 @@ public static class PublishChecks
         if (previous is not null)
         {
             errors.AddRange(CheckMoves(feed, previous, overriddenEventIds));
+            errors.AddRange(CheckLostRaces(feed, previous, overriddenEventIds, now));
         }
 
-        var state = CountdownCalculator.Calculate(feed, EventFilter.Bathurst1000MainRace, now);
-        // Calculate ignores undated placeholders, so one published between seasons must not trip this check.
-        var hasUndatedPlaceholder = feed.Events.Any(e =>
-            EventFilter.Bathurst1000MainRace.MatchesEvent(e) && e.Status == EventStatus.DateTba && e.StartDate is null);
+        // Calculate ignores undated placeholders, so a feed that only holds an undated DateTba event reports
+        // AwaitingSchedule with no event; that is a legitimate between-seasons feed and must not fail.
+        var state = CountdownCalculator.Calculate(feed, EventFilter.ChampionshipRaces, now);
+        var hasUndatedPlaceholder = feed.Events.Any(e => e.Status == EventStatus.DateTba && e.StartDate is null);
         if (state.Phase == CountdownPhase.AwaitingSchedule && state.Event is null && !hasUndatedPlaceholder)
         {
-            errors.Add("There is no future Bathurst 1000 main race and no upcoming event marked DateTba.");
+            errors.Add("There is no future championship race, no upcoming dated round, and no upcoming event marked DateTba.");
         }
 
         return errors;
@@ -82,12 +83,39 @@ public static class PublishChecks
     }
 
     /// <summary>
-    /// True within a week either side of a main race in the given feed. The 6-hourly scheduled runs only
+    /// Plan §5.1: a round that had upcoming championship races in the previous feed must not silently lose them
+    /// all. A round missing from <paramref name="feed"/> altogether is not an error; only a same-id event with
+    /// no sessions is.
+    /// </summary>
+    public static IEnumerable<string> CheckLostRaces(
+        EventFeed feed,
+        EventFeed previous,
+        IReadOnlySet<string> overriddenEventIds,
+        DateTimeOffset now)
+    {
+        var current = feed.Events.ToDictionary(e => e.Id);
+
+        foreach (var old in previous.Events)
+        {
+            if (old.Status == EventStatus.Confirmed
+                && !overriddenEventIds.Contains(old.Id)
+                && old.Sessions.Any(s => EventFilter.ChampionshipRaces.MatchesSession(s) && s.StartUtc > now)
+                && current.TryGetValue(old.Id, out var newer)
+                && newer.Sessions.Count == 0)
+            {
+                yield return $"Event '{old.Id}' had races in the previous feed but has none now. "
+                    + "Add it to overrides.json if this is intended.";
+            }
+        }
+    }
+
+    /// <summary>
+    /// True within a week either side of a championship race in the given feed. The 6-hourly scheduled runs only
     /// publish in race week (plan §5.1 step 6).
     /// </summary>
     public static bool IsRaceWeek(EventFeed feed, DateTimeOffset now) =>
         feed.Events
-            .Where(EventFilter.Bathurst1000MainRace.MatchesEvent)
-            .SelectMany(e => e.Sessions.Where(EventFilter.Bathurst1000MainRace.MatchesSession))
+            .Where(EventFilter.ChampionshipRaces.MatchesEvent)
+            .SelectMany(e => e.Sessions.Where(EventFilter.ChampionshipRaces.MatchesSession))
             .Any(s => (s.StartUtc - now).Duration() <= TimeSpan.FromDays(7));
 }
