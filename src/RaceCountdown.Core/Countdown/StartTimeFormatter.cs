@@ -29,6 +29,9 @@ public static class StartTimeFormatter
         ["UTC"] = ("UTC", "UTC"),
     };
 
+    /// <summary>True when the zone has a named abbreviation; otherwise it is shown as "UTC+hh:mm".</summary>
+    public static bool HasAbbreviation(string ianaId) => Abbreviations.ContainsKey(ianaId);
+
     public static string Format(Session session, TimeZoneInfo trackZone, TimeZoneInfo userZone, CultureInfo culture)
     {
         var atTrack = TimeZoneInfo.ConvertTime(session.StartUtc, trackZone);
