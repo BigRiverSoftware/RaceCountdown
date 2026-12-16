@@ -119,4 +119,23 @@ public class TinyWidgetContentTests
         Assert.Equal((TinyCountdownMode.Message, "TBA", "NEXT RACE"), (tba.Mode, tba.Headline, tba.Caption));
         Assert.Null(tba.NextRedrawUtc);
     }
+
+    [Fact]
+    public void Accessible_text_names_the_race_in_a_multi_race_round()
+    {
+        var feed = TestFeeds.Feed(TestFeeds.Taupo2026());
+        TinyWidgetContent At(DateTimeOffset now) => TinyWidgetContent.Create(
+            WidgetSnapshot.Create(CountdownCalculator.Calculate(feed, EventFilter.ChampionshipRaces, now), CountdownDisplay.DefaultTitle),
+            now);
+
+        Assert.Equal(
+            "3 days until Race 17 of the ITM Taupō Super 440",
+            At(TestFeeds.Race17Start - new TimeSpan(3, 4, 0, 0)).AccessibleText);
+        Assert.Equal(
+            "Race day: 2 hours, 5 minutes until Race 17 of the ITM Taupō Super 440",
+            At(TestFeeds.Race17Start - new TimeSpan(2, 5, 0)).AccessibleText);
+        Assert.Equal(
+            "Race 17 of the ITM Taupō Super 440 starts in under 30 minutes",
+            At(TestFeeds.Race17Start - TimeSpan.FromMinutes(10)).AccessibleText);
+    }
 }

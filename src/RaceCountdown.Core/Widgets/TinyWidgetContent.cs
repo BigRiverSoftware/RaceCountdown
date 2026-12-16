@@ -63,7 +63,7 @@ public sealed record TinyWidgetContent(
                 TinyCountdownMode.MinutesSeconds,
                 string.Format(inv, "{0:00}:{1:00}", (int)remaining.TotalMinutes, remaining.Seconds),
                 "TO GO",
-                $"The {snapshot.Title} starts in under {FinalCountdown.TotalMinutes:0} minutes",
+                $"{CountdownState.Capitalise(snapshot.Target)} starts in under {FinalCountdown.TotalMinutes:0} minutes",
                 start,
                 start);
         }
@@ -75,7 +75,7 @@ public sealed record TinyWidgetContent(
                 TinyCountdownMode.Days,
                 days.ToString(inv),
                 days == 1 ? "DAY" : "DAYS",
-                $"{Plural(days, "day")} until the {snapshot.Title}",
+                $"{Plural(days, "day")} until {snapshot.Target}",
                 start,
                 Earliest(WidgetSchedule.NextDrop(start, now, TimeSpan.FromDays(1)), start - CountdownCalculator.RaceDayWindow));
         }
@@ -85,7 +85,7 @@ public sealed record TinyWidgetContent(
             TinyCountdownMode.HoursMinutes,
             string.Format(inv, "{0:00}:{1:00}", hours, remaining.Minutes),
             "TO GO",
-            $"Race day: {Plural(hours, "hour")}, {Plural(remaining.Minutes, "minute")} until the {snapshot.Title}",
+            $"Race day: {Plural(hours, "hour")}, {Plural(remaining.Minutes, "minute")} until {snapshot.Target}",
             start,
             Earliest(WidgetSchedule.NextDrop(start, now, TimeSpan.FromMinutes(1)), start - FinalCountdown));
     }

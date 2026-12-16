@@ -36,6 +36,15 @@ public sealed record CountdownState(
     TimeSpan Elapsed,
     bool IsStale)
 {
+    /// <summary>
+    /// Which race of the round, e.g. "Race 17": the session's name as the feed publishes it. Null when the round has
+    /// only one race (Bathurst) or there is no session.
+    /// </summary>
+    public string? RaceLabel =>
+        Session is not null && Event is not null && Event.Sessions.Count(s => s.Type == SessionType.Race) > 1
+            ? Session.Name
+            : null;
+
     public int Days => Remaining.Days;
 
     public int Hours => Remaining.Hours;
@@ -43,6 +52,24 @@ public sealed record CountdownState(
     public int Minutes => Remaining.Minutes;
 
     public int Seconds => Remaining.Seconds;
+
+    /// <summary>
+    /// What is being counted down to, for screen readers: "the Bathurst 1000", or "Race 17 of the ITM Taupō Super 440"
+    /// when the round has more than one race.
+    /// </summary>
+    public string DescribeTarget(string title) => RaceLabel is null ? $"the {title}" : $"{RaceLabel} of the {title}";
+
+    /// <summary>The sentence a screen reader hears while awaiting a schedule (shared by the page and widgets).</summary>
+    public string DescribeAwaitingSchedule(string title) => Event is null
+        ? "The next round has not been announced"
+        : $"The next {title} start time has not been announced";
+
+    /// <summary>The sentence a screen reader hears while a race is live.</summary>
+    public string DescribeLive(string title) => $"{Capitalise(DescribeTarget(title))} is underway";
+
+    /// <summary>Starts a sentence with a target phrase: "the Bathurst 1000" becomes "The Bathurst 1000".</summary>
+    internal static string Capitalise(string text) =>
+        text.Length == 0 ? text : $"{char.ToUpperInvariant(text[0])}{text[1..]}";
 
     /// <summary>
     /// When the phase next changes (start − 24h, start, estimated finish), so widgets can schedule a redraw.

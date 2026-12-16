@@ -10,7 +10,7 @@ public class WidgetSnapshotTests
     private static WidgetSnapshot SnapshotAt(DateTimeOffset now, params Models.RaceEvent[] events)
     {
         var feed = events.Length == 0 ? TestFeeds.Feed(TestFeeds.Bathurst2026()) : TestFeeds.Feed(events);
-        return WidgetSnapshot.Create(CountdownCalculator.Calculate(feed, EventFilter.Bathurst1000MainRace, now), "Bathurst 1000");
+        return WidgetSnapshot.Create(CountdownCalculator.Calculate(feed, EventFilter.Bathurst1000MainRace, now), CountdownDisplay.DefaultTitle);
     }
 
     [Fact]
@@ -95,9 +95,23 @@ public class WidgetSnapshotTests
     }
 
     [Fact]
-    public void Awaiting_schedule_without_dates_uses_the_fallback_title()
+    public void Awaiting_schedule_without_a_round_uses_the_fallback_title()
     {
         var snapshot = SnapshotAt(RaceStart.AddDays(1), TestFeeds.Bathurst2026());
+
+        Assert.Equal("Next round", snapshot.Title);
+        Assert.Equal("The next season's calendar has not been published yet", snapshot.Detail);
+        Assert.Equal("The next round has not been announced", snapshot.AccessibleText);
+    }
+
+    [Fact]
+    public void Awaiting_schedule_for_a_round_without_dates()
+    {
+        var state = new CountdownState(
+            CountdownPhase.AwaitingSchedule, TestFeeds.Tba(2027), Session: null, TestFeeds.MountPanorama,
+            TimeSpan.Zero, TimeSpan.Zero, IsStale: false);
+
+        var snapshot = WidgetSnapshot.Create(state, CountdownDisplay.DefaultTitle);
 
         Assert.Equal("Bathurst 1000", snapshot.Title);
         Assert.Equal("Start time to be announced", snapshot.Detail);
@@ -110,6 +124,6 @@ public class WidgetSnapshotTests
         var feed = TestFeeds.Feed(RaceStart.AddDays(-30), TestFeeds.Bathurst2026());
         var state = CountdownCalculator.Calculate(feed, EventFilter.Bathurst1000MainRace, RaceStart.AddDays(-2), lastRefreshFailed: true);
 
-        Assert.True(WidgetSnapshot.Create(state, "Bathurst 1000").IsStale);
+        Assert.True(WidgetSnapshot.Create(state, CountdownDisplay.DefaultTitle).IsStale);
     }
 }

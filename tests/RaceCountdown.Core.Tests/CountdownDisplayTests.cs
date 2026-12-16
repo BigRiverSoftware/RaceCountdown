@@ -2,6 +2,7 @@ using System.Globalization;
 using RaceCountdown.Core.Countdown;
 using RaceCountdown.Core.Feed;
 using RaceCountdown.Core.Models;
+using RaceCountdown.Core.Widgets;
 
 namespace RaceCountdown.Core.Tests;
 
@@ -23,6 +24,88 @@ public class CountdownDisplayTests
         cacheState ??= Updated;
         var state = CountdownCalculator.Calculate(feed, EventFilter.Bathurst1000MainRace, now, cacheState.LastRefreshFailed);
         return CountdownDisplay.Create(state, feed, cacheState, userZone ?? Sydney, AuCulture);
+    }
+
+    private static (CountdownState State, CountdownDisplay Display) ChampionshipAt(DateTimeOffset now, EventFeed feed)
+    {
+        var state = CountdownCalculator.Calculate(feed, EventFilter.ChampionshipRaces, now);
+        return (state, CountdownDisplay.Create(state, feed, Updated, Sydney, AuCulture));
+    }
+
+    [Fact]
+    public void Multi_race_round_shows_the_race_in_start_time_and_widget_title()
+    {
+        var (state, display) = ChampionshipAt(TestFeeds.Race17Start.AddDays(-2), TestFeeds.Feed(TestFeeds.Taupo2026()));
+        var widget = WidgetSnapshot.Create(state, CountdownDisplay.DefaultTitle);
+
+        Assert.Equal("Race 17", state.RaceLabel);
+        Assert.Equal("ITM Taupō Super 440", display.Title);
+        Assert.Equal("Race 17 · Sat 11 Apr, 2:35 pm NZST · 12:35 pm AEST (your time)", display.StartTime);
+        Assert.Equal("ITM Taupō Super 440 · Race 17", widget.Title);
+    }
+
+    [Fact]
+    public void Multi_race_round_moves_to_the_second_race_once_the_first_ends()
+    {
+        var (state, display) = ChampionshipAt(TestFeeds.Race17Start.AddHours(3), TestFeeds.Feed(TestFeeds.Taupo2026()));
+
+        Assert.Equal("Race 18", state.RaceLabel);
+        Assert.StartsWith("Race 18 · Sun 12 Apr, 1:50 pm NZST", display.StartTime);
+        Assert.Equal("ITM Taupō Super 440 · Race 18", WidgetSnapshot.Create(state, CountdownDisplay.DefaultTitle).Title);
+    }
+
+    [Fact]
+    public void Single_race_round_shows_no_race_label()
+    {
+        var feed = TestFeeds.Feed(TestFeeds.Bathurst2026());
+        var (state, display) = ChampionshipAt(RaceStart.AddDays(-2), feed);
+
+        Assert.Null(state.RaceLabel);
+        Assert.Equal("Sun 11 Oct, 11:30 am AEDT", display.StartTime);
+        Assert.Equal("Bathurst 1000", WidgetSnapshot.Create(state, CountdownDisplay.DefaultTitle).Title);
+        Assert.Equal("2 days, 0 hours, 0 minutes until the Bathurst 1000", display.AccessibleText);
+    }
+
+    [Fact]
+    public void Subtitle_shows_only_the_location_for_a_derived_track()
+    {
+        var (_, display) = ChampionshipAt(TestFeeds.Race17Start.AddDays(-2), TestFeeds.Feed(TestFeeds.Taupo2026()));
+
+        Assert.Equal("Supercars Championship · Taupō, NZ", display.Subtitle);
+    }
+
+    [Fact]
+    public void No_round_shows_next_round_tba_with_calendar_text()
+    {
+        var feed = TestFeeds.Feed();
+        var (state, display) = ChampionshipAt(RaceStart, feed);
+        var widget = WidgetSnapshot.Create(state, CountdownDisplay.DefaultTitle);
+
+        Assert.Equal(CountdownPhase.AwaitingSchedule, display.Phase);
+        Assert.Equal("Next round", display.Title);
+        Assert.Equal("TBA", display.Banner);
+        Assert.Equal("The next season's calendar has not been published yet", display.Detail);
+        Assert.Equal("The next round has not been announced", display.AccessibleText);
+        Assert.Equal("Next round", widget.Title);
+        Assert.Equal("The next season's calendar has not been published yet", widget.Detail);
+        Assert.Equal("The next round has not been announced", widget.AccessibleText);
+        Assert.Equal("NEXT ROUND", widget.CompactCaption);
+    }
+
+    [Fact]
+    public void Accessible_text_names_the_race()
+    {
+        var feed = TestFeeds.Feed(TestFeeds.Taupo2026());
+        var (state, counting) = ChampionshipAt(TestFeeds.Race17Start - new TimeSpan(3, 4, 7, 30), feed);
+        var (raceDayState, raceDay) = ChampionshipAt(TestFeeds.Race17Start - new TimeSpan(2, 5, 0), feed);
+        var (liveState, live) = ChampionshipAt(TestFeeds.Race17Start.AddMinutes(30), feed);
+
+        Assert.Equal("3 days, 4 hours, 7 minutes until Race 17 of the ITM Taupō Super 440", counting.AccessibleText);
+        Assert.Equal("Race day: 2 hours, 5 minutes until Race 17 of the ITM Taupō Super 440", raceDay.AccessibleText);
+        Assert.Equal("Race 17 of the ITM Taupō Super 440 is underway", live.AccessibleText);
+        Assert.Equal(counting.AccessibleText, WidgetSnapshot.Create(state, CountdownDisplay.DefaultTitle).AccessibleText);
+        Assert.Equal(raceDay.AccessibleText, WidgetSnapshot.Create(raceDayState, CountdownDisplay.DefaultTitle).AccessibleText);
+        Assert.Equal(live.AccessibleText, WidgetSnapshot.Create(liveState, CountdownDisplay.DefaultTitle).AccessibleText);
     }
 
     [Fact]
@@ -122,7 +205,7 @@ public class CountdownDisplayTests
 
         Assert.Equal(CountdownDisplay.DefaultTitle, display.Title);
         Assert.Equal("", display.Subtitle);
-        Assert.Equal("Start time to be announced", display.Detail);
+        Assert.Equal("The next season's calendar has not been published yet", display.Detail);
     }
 
     [Fact]

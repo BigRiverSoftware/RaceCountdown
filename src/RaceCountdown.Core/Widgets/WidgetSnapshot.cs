@@ -8,7 +8,8 @@ namespace RaceCountdown.Core.Widgets;
 /// Platform-neutral, ready-to-draw widget content (plan §8.1). The Android and Windows widgets render
 /// this and contain no countdown logic of their own.
 /// </summary>
-/// <param name="Title">Event name, e.g. "Bathurst 1000".</param>
+/// <param name="Title">Round name, with the race when the round has more than one, e.g. "Bathurst 1000" or "ITM Taupō Super 440 · Race 17".</param>
+/// <param name="Target">What screen readers hear is being counted down to, e.g. "the Bathurst 1000" or "Race 17 of the ITM Taupō Super 440".</param>
 /// <param name="Days">Whole days to go while counting; null in the other phases.</param>
 /// <param name="Hours">Hours to go after the whole days while counting; null in the other phases.</param>
 /// <param name="Minutes">Minutes to go after the whole hours while counting; null in the other phases.</param>
@@ -21,6 +22,7 @@ namespace RaceCountdown.Core.Widgets;
 public sealed record WidgetSnapshot(
     CountdownPhase Phase,
     string Title,
+    string Target,
     int? Days,
     int? Hours,
     int? Minutes,
@@ -64,7 +66,9 @@ public sealed record WidgetSnapshot(
 
     public static WidgetSnapshot Create(CountdownState state, string fallbackTitle)
     {
-        var title = state.Event?.Name ?? fallbackTitle;
+        var name = state.Event?.Name ?? fallbackTitle;
+        var title = state.RaceLabel is { } raceLabel ? $"{name} · {raceLabel}" : name;
+        var target = state.DescribeTarget(name);
         var inv = CultureInfo.InvariantCulture;
 
         return state.Phase switch
@@ -72,13 +76,14 @@ public sealed record WidgetSnapshot(
             CountdownPhase.Counting => new WidgetSnapshot(
                 state.Phase,
                 title,
+                target,
                 state.Days,
                 state.Hours,
                 state.Minutes,
                 Plural(state.Days, "day"),
                 string.Format(inv, "{0:00}h {1:00}m", state.Hours, state.Minutes),
                 string.Format(inv, "{0:00}h {1:00}m", state.Hours, state.Minutes),
-                $"{Plural(state.Days, "day")}, {Plural(state.Hours, "hour")}, {Plural(state.Minutes, "minute")} until the {title}",
+                $"{Plural(state.Days, "day")}, {Plural(state.Hours, "hour")}, {Plural(state.Minutes, "minute")} until {target}",
                 state.Session!.StartUtc,
                 state.NextPhaseChangeUtc,
                 state.IsStale),
@@ -86,13 +91,14 @@ public sealed record WidgetSnapshot(
             CountdownPhase.RaceDay => new WidgetSnapshot(
                 state.Phase,
                 title,
+                target,
                 Days: null,
                 Hours: null,
                 Minutes: null,
                 string.Format(inv, "{0:00}:{1:00}", (int)state.Remaining.TotalHours, state.Minutes),
                 "RACE DAY",
                 "RACE DAY",
-                $"Race day: {Plural((int)state.Remaining.TotalHours, "hour")}, {Plural(state.Minutes, "minute")} until the {title}",
+                $"Race day: {Plural((int)state.Remaining.TotalHours, "hour")}, {Plural(state.Minutes, "minute")} until {target}",
                 state.Session!.StartUtc,
                 state.NextPhaseChangeUtc,
                 state.IsStale),
@@ -100,13 +106,14 @@ public sealed record WidgetSnapshot(
             CountdownPhase.Live => new WidgetSnapshot(
                 state.Phase,
                 title,
+                target,
                 Days: null,
                 Hours: null,
                 Minutes: null,
                 "RACE UNDERWAY",
                 string.Format(inv, "Green flag {0}:{1:00} ago", (int)state.Elapsed.TotalHours, state.Elapsed.Minutes),
                 "The green flag has dropped",
-                $"The {title} is underway",
+                state.DescribeLive(name),
                 state.Session!.StartUtc,
                 state.NextPhaseChangeUtc,
                 state.IsStale),
@@ -114,13 +121,14 @@ public sealed record WidgetSnapshot(
             _ => new WidgetSnapshot(
                 state.Phase,
                 title,
+                target,
                 Days: null,
                 Hours: null,
                 Minutes: null,
                 "TBA",
                 DescribeDates(state.Event),
                 DescribeDates(state.Event),
-                $"The next {title} start time has not been announced",
+                state.DescribeAwaitingSchedule(name),
                 TargetUtc: null,
                 NextPhaseChangeUtc: null,
                 state.IsStale),
@@ -129,7 +137,12 @@ public sealed record WidgetSnapshot(
 
     internal static string DescribeDates(RaceEvent? ev)
     {
-        if (ev?.StartDate is not { } start || ev.EndDate is not { } end)
+        if (ev is null)
+        {
+            return CountdownDisplay.NoCalendarText;
+        }
+
+        if (ev.StartDate is not { } start || ev.EndDate is not { } end)
         {
             return "Start time to be announced";
         }

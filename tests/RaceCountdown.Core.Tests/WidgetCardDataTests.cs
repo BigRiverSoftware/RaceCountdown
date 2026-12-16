@@ -72,7 +72,7 @@ public class WidgetCardDataTests
     [Fact]
     public void Text_is_json_escaped()
     {
-        var snapshot = new WidgetSnapshot(CountdownPhase.AwaitingSchedule, "Quote \" and \\ slash", null, null, null, "TBA", "d", "d", "a", null, null, false);
+        var snapshot = new WidgetSnapshot(CountdownPhase.AwaitingSchedule, "Quote \" and \\ slash", "the round", null, null, null, "TBA", "d", "d", "a", null, null, false);
 
         var data = JsonDocument.Parse(WidgetCardData.ToJson(snapshot, null)).RootElement;
 
