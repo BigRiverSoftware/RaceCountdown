@@ -120,4 +120,107 @@ public class NextSessionSelectorTests
         Assert.False(new EventFilter(TrackId: "the-bend").MatchesEvent(ev));
         Assert.False(new EventFilter(EventNameContains: "Gold Coast").MatchesEvent(ev));
     }
+
+    private static readonly EventFilter Championship = EventFilter.ChampionshipRaces;
+    private static readonly DateTimeOffset Sat = new(2026, 3, 14, 3, 0, 0, TimeSpan.Zero);
+
+    private static RaceEvent TwoRaceRound(string slug, DateTimeOffset saturday, EventStatus status = EventStatus.Confirmed)
+    {
+        var day = DateOnly.FromDateTime(saturday.UtcDateTime);
+        return TestFeeds.Round(slug, slug, "taupo", status, day.AddDays(-1), day.AddDays(1),
+            TestFeeds.Race(saturday, "race-1", TimeSpan.FromHours(1)),
+            TestFeeds.Race(saturday.AddDays(1), "race-2", TimeSpan.FromHours(1)));
+    }
+
+    [Fact]
+    public void Counts_down_to_race_1_then_race_2_then_the_next_round()
+    {
+        var first = TwoRaceRound("2026-r1", Sat);
+        var later = TwoRaceRound("2026-r2", Sat.AddDays(14));
+        var feed = TestFeeds.Feed(later, first);
+
+        var before = NextSessionSelector.SelectNextRound(feed, Championship, Sat.AddDays(-5))!;
+        var during = NextSessionSelector.SelectNextRound(feed, Championship, Sat.AddMinutes(30))!;
+        var afterRace1 = NextSessionSelector.SelectNextRound(feed, Championship, Sat.AddHours(1))!;
+        var afterRace2 = NextSessionSelector.SelectNextRound(feed, Championship, Sat.AddDays(1).AddHours(1))!;
+
+        Assert.Equal(("supercars-2026-r1", "race-1"), (before.Event.Id, before.Session!.Id));
+        Assert.Equal(("supercars-2026-r1", "race-1"), (during.Event.Id, during.Session!.Id));
+        Assert.Equal(("supercars-2026-r1", "race-2"), (afterRace1.Event.Id, afterRace1.Session!.Id));
+        Assert.Equal(("supercars-2026-r2", "race-1"), (afterRace2.Event.Id, afterRace2.Session!.Id));
+    }
+
+    [Fact]
+    public void A_round_without_times_blocks_skipping_ahead()
+    {
+        var tba = TestFeeds.Round("2026-r1", "R1", "taupo", EventStatus.DateTba, new DateOnly(2026, 3, 13), new DateOnly(2026, 3, 15));
+        var confirmed = TwoRaceRound("2026-r2", Sat.AddDays(14));
+
+        var next = NextSessionSelector.SelectNextRound(TestFeeds.Feed(confirmed, tba), Championship, Sat.AddDays(-5))!;
+
+        Assert.Same(tba, next.Event);
+        Assert.Null(next.Session);
+    }
+
+    [Fact]
+    public void A_tba_round_whose_dates_have_passed_is_skipped()
+    {
+        var tba = TestFeeds.Round("2026-r1", "R1", "taupo", EventStatus.DateTba, new DateOnly(2026, 3, 13), new DateOnly(2026, 3, 15));
+        var confirmed = TwoRaceRound("2026-r2", Sat.AddDays(14));
+
+        var next = NextSessionSelector.SelectNextRound(TestFeeds.Feed(tba, confirmed), Championship, Sat.AddDays(3))!;
+
+        Assert.Equal("supercars-2026-r2", next.Event.Id);
+        Assert.Equal("race-1", next.Session!.Id);
+    }
+
+    [Fact]
+    public void Cancelled_rounds_are_skipped()
+    {
+        var cancelled = TwoRaceRound("2026-r1", Sat, EventStatus.Cancelled);
+        var confirmed = TwoRaceRound("2026-r2", Sat.AddDays(14));
+
+        var next = NextSessionSelector.SelectNextRound(TestFeeds.Feed(cancelled, confirmed), Championship, Sat.AddDays(-5))!;
+
+        Assert.Equal("supercars-2026-r2", next.Event.Id);
+    }
+
+    [Fact]
+    public void Undated_placeholders_are_ignored()
+    {
+        var feed = TestFeeds.Feed(TestFeeds.Tba(2027));
+
+        Assert.Null(NextSessionSelector.SelectNextRound(feed, Championship, Sat));
+        Assert.Null(NextSessionSelector.SelectNextRound(feed, Filter, Sat));
+    }
+
+    [Fact]
+    public void Last_season_rounds_are_skipped_when_two_seasons_are_listed()
+    {
+        var last1 = TwoRaceRound("2026-r1", Sat);
+        var last2 = TwoRaceRound("2026-r2", Sat.AddDays(14));
+        var next1 = TwoRaceRound("2027-r1", Sat.AddDays(365));
+        var next2 = TwoRaceRound("2027-r2", Sat.AddDays(379));
+
+        var next = NextSessionSelector.SelectNextRound(
+            TestFeeds.Feed(next2, last1, next1, last2), Championship, Sat.AddDays(14).AddDays(3))!;
+
+        Assert.Equal("supercars-2027-r1", next.Event.Id);
+        Assert.Equal("race-1", next.Session!.Id);
+    }
+
+    [Fact]
+    public void Legacy_bathurst_selection_on_a_season_feed_is_unchanged()
+    {
+        var bathurst = TestFeeds.Bathurst2026();
+        var feed = TestFeeds.Feed(TwoRaceRound("2026-r1", Sat), bathurst, TwoRaceRound("2026-r2", Sat.AddDays(14)));
+
+        var target = NextSessionSelector.Select(feed, Filter, Sat.AddDays(-5));
+
+        Assert.Equal("supercars-2026-bathurst-1000", target!.Event.Id);
+        Assert.Equal("race-30", target.Session.Id);
+
+        var placeholder = TestFeeds.Tba(2027);
+        Assert.Same(placeholder, NextSessionSelector.SelectUpcomingUnscheduled(TestFeeds.Feed(placeholder), Filter, Sat));
+    }
 }

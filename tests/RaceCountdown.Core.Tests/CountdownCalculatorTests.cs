@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 using RaceCountdown.Core.Countdown;
+using RaceCountdown.Core.Models;
 
 namespace RaceCountdown.Core.Tests;
 
@@ -119,5 +120,41 @@ public class CountdownCalculatorTests
 
         Assert.Equal(expected, state.IsStale);
         Assert.Equal(CountdownPhase.Counting, state.Phase);
+    }
+
+    [Fact]
+    public void When_race_1_ends_and_race_2_is_the_same_day_the_state_is_race_day_for_race_2()
+    {
+        var race1 = TestFeeds.Race(new DateTimeOffset(2026, 3, 14, 3, 0, 0, TimeSpan.Zero), "race-1", TimeSpan.FromHours(1));
+        var race2 = TestFeeds.Race(new DateTimeOffset(2026, 3, 14, 8, 0, 0, TimeSpan.Zero), "race-2", TimeSpan.FromHours(1));
+        var round = TestFeeds.Round("2026-r1", "R1", "taupo", EventStatus.Confirmed, new DateOnly(2026, 3, 13), new DateOnly(2026, 3, 15), race1, race2);
+
+        var state = CountdownCalculator.Calculate(TestFeeds.Feed(round), EventFilter.ChampionshipRaces, race1.EndUtc);
+
+        Assert.Equal(CountdownPhase.RaceDay, state.Phase);
+        Assert.Equal("race-2", state.Session!.Id);
+        Assert.Equal(TimeSpan.FromHours(4), state.Remaining);
+    }
+
+    [Fact]
+    public void A_round_without_times_awaits_the_schedule_with_that_round()
+    {
+        var tba = TestFeeds.Round("2026-r1", "R1", "taupo", EventStatus.DateTba, new DateOnly(2026, 3, 13), new DateOnly(2026, 3, 15));
+
+        var state = CountdownCalculator.Calculate(TestFeeds.Feed(tba), EventFilter.ChampionshipRaces, new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero));
+
+        Assert.Equal(CountdownPhase.AwaitingSchedule, state.Phase);
+        Assert.Same(tba, state.Event);
+        Assert.Equal("taupo", state.Track!.Id);
+    }
+
+    [Fact]
+    public void Undated_placeholders_are_ignored()
+    {
+        var state = CountdownCalculator.Calculate(TestFeeds.Feed(TestFeeds.Tba(2027)), Filter, RaceStart);
+
+        Assert.Equal(CountdownPhase.AwaitingSchedule, state.Phase);
+        Assert.Null(state.Event);
+        Assert.Null(state.Track);
     }
 }

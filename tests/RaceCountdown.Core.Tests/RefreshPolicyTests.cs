@@ -102,4 +102,16 @@ public class RefreshPolicyTests
         Assert.False(RefreshPolicy.IsDue(null, Filter, SucceededAt(now.AddHours(-1)), now));
         Assert.True(RefreshPolicy.IsDue(null, Filter, SucceededAt(now.AddHours(-12)), now));
     }
+
+    [Fact]
+    public void Refresh_interval_is_hourly_within_a_week_of_any_round_race()
+    {
+        var sat = new DateTimeOffset(2026, 3, 14, 3, 0, 0, TimeSpan.Zero);
+        var feed = TestFeeds.Feed(TestFeeds.Round("2026-r1", "R1", "taupo", EventStatus.Confirmed,
+            new DateOnly(2026, 3, 13), new DateOnly(2026, 3, 15), TestFeeds.Race(sat, "race-1", TimeSpan.FromHours(1))));
+        var all = EventFilter.ChampionshipRaces;
+
+        Assert.Equal(RefreshPolicy.RaceWeekInterval, RefreshPolicy.Interval(feed, all, sat.AddDays(-6)));
+        Assert.Equal(RefreshPolicy.NormalInterval, RefreshPolicy.Interval(feed, all, sat.AddDays(-8)));
+    }
 }

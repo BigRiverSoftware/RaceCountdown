@@ -24,7 +24,7 @@ public enum CountdownPhase
 /// so it is the <see cref="IsStale"/> flag on top of the other phases.
 /// </para>
 /// </summary>
-/// <param name="Event">The event being counted down to, or for <see cref="CountdownPhase.AwaitingSchedule"/> the TBA event if one is known.</param>
+/// <param name="Event">The event being counted down to, or for <see cref="CountdownPhase.AwaitingSchedule"/> the next round, whose times are not yet published, if one is known.</param>
 /// <param name="Remaining">Time to the start, rounded up to whole seconds. Zero once live or when awaiting a schedule.</param>
 /// <param name="Elapsed">Time since the start, rounded down to whole seconds. Zero unless live.</param>
 public sealed record CountdownState(

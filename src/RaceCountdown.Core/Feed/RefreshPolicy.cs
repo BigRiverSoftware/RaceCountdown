@@ -33,7 +33,7 @@ public static class RefreshPolicy
 
     /// <summary>Hourly when the next followed race starts within a week or is under way, otherwise 12-hourly.</summary>
     public static TimeSpan Interval(EventFeed? feed, EventFilter filter, DateTimeOffset now) =>
-        feed is not null && NextSessionSelector.Select(feed, filter, now) is { } target && target.Session.StartUtc - now <= RaceWeek
+        feed is not null && NextSessionSelector.SelectNextRound(feed, filter, now)?.Session is { } session && session.StartUtc - now <= RaceWeek
             ? RaceWeekInterval
             : NormalInterval;
 

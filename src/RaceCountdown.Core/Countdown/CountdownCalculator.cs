@@ -15,22 +15,20 @@ public static class CountdownCalculator
     public static CountdownState Calculate(EventFeed feed, EventFilter filter, DateTimeOffset now, bool lastRefreshFailed = false)
     {
         var isStale = lastRefreshFailed && now - feed.GeneratedUtc > StaleAfter;
-        var target = NextSessionSelector.Select(feed, filter, now);
+        var next = NextSessionSelector.SelectNextRound(feed, filter, now);
 
-        if (target is null)
+        if (next is null)
         {
-            var tba = NextSessionSelector.SelectUpcomingUnscheduled(feed, filter, now);
-            return new CountdownState(
-                CountdownPhase.AwaitingSchedule,
-                tba,
-                Session: null,
-                tba is null ? null : feed.FindTrack(tba.TrackId),
-                TimeSpan.Zero,
-                TimeSpan.Zero,
-                isStale);
+            return new CountdownState(CountdownPhase.AwaitingSchedule, null, Session: null, null, TimeSpan.Zero, TimeSpan.Zero, isStale);
         }
 
-        var (ev, session) = target;
+        var (ev, session) = next;
+        if (session is null)
+        {
+            return new CountdownState(
+                CountdownPhase.AwaitingSchedule, ev, Session: null, feed.FindTrack(ev.TrackId), TimeSpan.Zero, TimeSpan.Zero, isStale);
+        }
+
         var track = feed.FindTrack(ev.TrackId);
         var untilStart = session.StartUtc - now;
 
