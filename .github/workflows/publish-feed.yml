@@ -1,6 +1,6 @@
 name: Publish feed
 
-# Builds events.json from supercars.com + feed/overrides.json, checks it, and publishes it to GitHub Pages
+# Builds events.json from racingcalendar.net + feed/overrides.json, checks it, and publishes it to GitHub Pages
 # (plan §5.1). If any check fails the job fails, nothing is deployed, and the previous feed stays live.
 
 on:

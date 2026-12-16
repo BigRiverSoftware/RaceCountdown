@@ -176,7 +176,7 @@ public static partial class FeedBuilder
     /// Between seasons the calendar may not list the next Bathurst 1000 at all. Publish a TBA event with no
     /// dates so the app says "TBA" rather than guessing (plan D13).
     /// </summary>
-    private static RaceEvent Placeholder(IReadOnlyList<RaceEvent> scraped, DateTimeOffset now, TimeZoneInfo zone)
+    internal static RaceEvent Placeholder(IReadOnlyList<RaceEvent> scraped, DateTimeOffset now, TimeZoneInfo zone)
     {
         var lastYear = scraped.Select(e => e.StartDate?.Year).Max();
         var year = lastYear + 1 ?? TrackTime.ToLocalDate(now, zone).Year;

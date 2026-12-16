@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Saved supercars.com pages (see docs/spikes/S1). Refresh them when the site changes. -->
+    <!-- Saved supercars.com pages (see docs/spikes/S1) and trimmed racingcalendar.net pages (Fixtures/racingcalendar). Refresh them when the sites change. -->
     <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\feed\*.json" Link="feed\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

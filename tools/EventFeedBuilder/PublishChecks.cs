@@ -30,6 +30,7 @@ public static class PublishChecks
         if (previous is not null)
         {
             errors.AddRange(CheckMoves(feed, previous, overriddenEventIds));
+            errors.AddRange(CheckDateMoves(feed, previous, overriddenEventIds));
             errors.AddRange(CheckLostRaces(feed, previous, overriddenEventIds, now));
         }
 
@@ -78,6 +79,27 @@ public static class PublishChecks
                     yield return $"Event '{ev.Id}' session '{session.Id}' moved from {oldStart:O} to {session.StartUtc:O}. "
                         + "Moves over 7 days need an entry in overrides.json.";
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The same guard for a round's start date. The calendar source (racingcalendar.net) is community-edited and has
+    /// no session times, so without this a bad edit could move a round by weeks unnoticed.
+    /// </summary>
+    public static IEnumerable<string> CheckDateMoves(EventFeed feed, EventFeed previous, IReadOnlySet<string> overriddenEventIds)
+    {
+        var before = previous.Events
+            .Where(e => e.StartDate is not null)
+            .ToDictionary(e => e.Id, e => e.StartDate!.Value);
+
+        foreach (var ev in feed.Events.Where(e => e.StartDate is not null && !overriddenEventIds.Contains(e.Id)))
+        {
+            if (before.TryGetValue(ev.Id, out var oldStart)
+                && Math.Abs(ev.StartDate!.Value.DayNumber - oldStart.DayNumber) > MaxUnreviewedMove.Days)
+            {
+                yield return $"Event '{ev.Id}' moved from {oldStart:yyyy-MM-dd} to {ev.StartDate:yyyy-MM-dd}. "
+                    + "Moves over 7 days need an entry in overrides.json.";
             }
         }
     }

@@ -6,7 +6,7 @@ namespace EventFeedBuilder.Tests;
 
 public class PublishChecksTests
 {
-    private static readonly JsonSchema Schema = JsonSchema.FromText(File.ReadAllText(Fixtures.FeedFile("events.schema.json")));
+    private static readonly JsonSchema Schema = Fixtures.Schema;
     private static readonly IReadOnlySet<string> NoOverrides = new HashSet<string>();
 
     private static EventFeed BuildFixtureFeed(DateTimeOffset now)
@@ -84,6 +84,23 @@ public class PublishChecksTests
         var previous = feed with { Events = [ev with { Sessions = [ev.Sessions[0] with { StartUtc = ev.Sessions[0].StartUtc.AddHours(-2) }] }] };
 
         Assert.Empty(PublishChecks.CheckMoves(feed, previous, NoOverrides));
+    }
+
+    [Fact]
+    public void A_round_whose_dates_move_more_than_a_week_is_rejected_unless_overridden()
+    {
+        // The calendar source is community-edited, so a round jumping by weeks needs a human to confirm it.
+        var feed = BuildFixtureFeed(Fixtures.SavedOn);
+        var round = feed.Events.First(e => e.StartDate is not null);
+        EventFeed Moved(int days) => feed with
+        {
+            Events = feed.Events.Select(e => e.Id == round.Id ? e with { StartDate = e.StartDate!.Value.AddDays(days), EndDate = e.EndDate!.Value.AddDays(days) } : e).ToList(),
+        };
+
+        Assert.Contains(PublishChecks.CheckDateMoves(Moved(8), feed, NoOverrides), e => e.Contains(round.Id));
+        Assert.Contains(PublishChecks.Run(FeedSerializer.Serialize(Moved(-8)), Moved(-8), Schema, feed, NoOverrides, Fixtures.SavedOn), e => e.Contains(round.Id));
+        Assert.Empty(PublishChecks.CheckDateMoves(Moved(7), feed, NoOverrides));
+        Assert.Empty(PublishChecks.CheckDateMoves(Moved(8), feed, new HashSet<string> { round.Id }));
     }
 
     [Fact]

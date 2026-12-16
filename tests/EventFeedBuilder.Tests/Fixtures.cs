@@ -10,6 +10,12 @@ internal static class Fixtures
 
     public static FeedOverrides Overrides() => FeedOverrides.Load(FeedFile("overrides.json"));
 
+    /// <summary>
+    /// The feed schema, loaded once: JsonSchema.Net registers schemas globally by $id, so loading it again from
+    /// another test class fails.
+    /// </summary>
+    public static readonly Json.Schema.JsonSchema Schema = Json.Schema.JsonSchema.FromText(File.ReadAllText(FeedFile("events.schema.json")));
+
     /// <summary>The fixtures were saved on this date.</summary>
     public static readonly DateTimeOffset SavedOn = new(2026, 9, 27, 0, 0, 0, TimeSpan.Zero);
 }

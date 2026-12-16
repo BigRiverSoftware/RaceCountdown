@@ -1,8 +1,9 @@
 using EventFeedBuilder;
 using Json.Schema;
+using RaceCountdown.Core;
 using RaceCountdown.Core.Feed;
 
-// Builds events.json from supercars.com plus feed/overrides.json, checks it, and writes it to --out.
+// Builds events.json from racingcalendar.net plus feed/overrides.json, checks it, and writes it to --out.
 // Exit codes: 0 = written (or skipped outside race week), 1 = checks failed, 2 = bad arguments or fetch error.
 
 var options = ParseArguments(args);
@@ -29,40 +30,46 @@ if (options.RaceWeekOnly && (previous is null || !PublishChecks.IsRaceWeek(previ
 var overrides = FeedOverrides.Load(options.OverridesPath);
 var schema = JsonSchema.FromText(await File.ReadAllTextAsync(options.SchemaPath));
 
-using var http = HttpSupercarsSource.CreateClient();
-ISupercarsSource source = options.SourceDirectory is not null
-    ? new DirectorySupercarsSource(options.SourceDirectory)
-    : new HttpSupercarsSource(http);
+// supercars.com now answers every automated request with a Cloudflare challenge, so the calendar comes from
+// racingcalendar.net: this season and next, plus each venue's circuit page. That site has no session times.
+using var http = HttpRacingCalendarSource.CreateClient();
+IRacingCalendarSource source = options.SourceDirectory is not null
+    ? new DirectoryRacingCalendarSource(options.SourceDirectory)
+    : new HttpRacingCalendarSource(http);
 
-Dictionary<string, IReadOnlyList<SourceSession>> sessionsBySlug = [];
-IReadOnlyList<CalendarEntry> calendar;
+var seasonYear = TrackTime.ToLocalDate(now, TrackTime.FindZone("Australia/Sydney")).Year;
+var rounds = new List<SeasonRound>();
+var circuits = new Dictionary<string, CircuitInfo>(StringComparer.Ordinal);
 try
 {
-    calendar = SupercarsParser.ParseCalendar(await source.GetCalendarAsync(CancellationToken.None));
-    if (calendar.Count == 0)
+    foreach (var year in new[] { seasonYear, seasonYear + 1 })
     {
-        Console.Error.WriteLine("The calendar page had no events. The page layout has probably changed.");
+        var page = await source.GetSeasonAsync(year, CancellationToken.None);
+        var season = page is null ? [] : RacingCalendarParser.ParseSeason(page, year);
+        rounds.AddRange(season);
+        Console.WriteLine($"{year}: {season.Count} round(s)");
+    }
+
+    if (rounds.Count == 0)
+    {
+        Console.Error.WriteLine($"racingcalendar.net lists no rounds for {seasonYear} or {seasonYear + 1}.");
         return 1;
     }
 
-    foreach (var entry in calendar)
+    foreach (var slug in rounds.Where(r => !RacingCalendarFeedBuilder.IsBathurst(r)).Select(r => r.CircuitSlug).Distinct())
     {
-        var page = await source.GetEventPageAsync(entry.Slug, CancellationToken.None);
-        if (page is not null)
-        {
-            sessionsBySlug[entry.Slug] = SupercarsParser.ParseEventSessions(page);
-        }
-
-        Console.WriteLine($"{entry.Slug}: {(page is null ? "no event page" : $"{sessionsBySlug[entry.Slug].Count} sessions")}");
+        var page = await source.GetCircuitAsync(slug, CancellationToken.None)
+            ?? throw new FormatException($"There is no circuit page for '{slug}'.");
+        circuits[slug] = RacingCalendarParser.ParseCircuit(page);
     }
 }
 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or FormatException)
 {
-    Console.Error.WriteLine($"Could not read supercars.com: {ex.Message}");
+    Console.Error.WriteLine($"Could not read racingcalendar.net: {ex.Message}");
     return 2;
 }
 
-var (feed, notices) = FeedBuilder.BuildWithNotices(calendar, sessionsBySlug, overrides, now);
+var (feed, notices) = RacingCalendarFeedBuilder.Build(rounds, circuits, overrides, now);
 foreach (var notice in notices)
 {
     Console.WriteLine(WorkflowCommands.Notice(notice));
