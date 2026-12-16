@@ -11,10 +11,10 @@ Key: `[ ]` not started · `[~]` in progress · `[x]` done (commit noted)
 
 ## Stage 1: How the feed reads the calendar
 
-- [ ] **1.1 Round names** (plan Task 1). Read the sponsor field from the calendar, and turn "2026 ITM Taupō
+- [x] **1.1 Round names** (plan Task 1, commit `d35360b`). Read the sponsor field from the calendar, and turn "2026 ITM Taupō
   Super 440" into "Taupō Super 440". Tests cover odd titles: sponsor in a different case, sponsor not at the
   start, no year, title that is only the sponsor.
-- [ ] **1.2 Venues and time zones** (plan Task 2). Turn "Taupō, NZ" into a track with the right time zone,
+- [x] **1.2 Venues and time zones** (plan Task 2, commit `284d7ec`). Turn "Taupō, NZ" into a track with the right time zone,
   checked against the site's own UTC offsets. A new country gets its zone worked out from those offsets,
   labelled "UTC+08:00". Tests cover every 2026 venue, a daylight-saving change mid-round, a new country, a
   half-hour offset, and a location with no comma or none at all.
@@ -62,3 +62,21 @@ Key: `[ ]` not started · `[~]` in progress · `[x]` done (commit noted)
 ## Notes
 
 <!-- Problems, deviations from the plan, and decisions made during implementation go here. -->
+
+**Stage 1 (2026-12-16): two deviations from the spec, both forced by the real calendar data.**
+
+1. **Sponsor names are matched word by word.** On supercars.com, `sponsor.name` is often a logo label, not the
+   sponsor: "Bosch Power Tools - Event Logo", "bp - event sponsor", "Penrite Event Logo", and "White" on Bathurst.
+   Matching the whole string would leave the sponsor in 5 of the 14 names. Instead, the leading title words that
+   match the sponsor's leading words are removed, ignoring case. Every 2026 round now reads cleanly. One reads
+   oddly: Sandown becomes "Oil Sandown 500", because the title says "Penrite Oil" and the sponsor field says
+   "Penrite Event Logo". Like "500 at The Bend", it is accepted.
+2. **A known Australian state or NZ always gets its own time zone.** The calendar gives wrong UTC offsets for two
+   rounds: Launceston, TAS at +11:00 in May (it should be +10:00) and Darwin, NT at +10:00 in June (it should be
+   +09:30). The spec said a disagreeing table zone should be replaced by one worked out from the offsets. That
+   would have put Darwin on a fixed UTC+10 zone, 30 minutes out. Now the table zone is kept and the mismatch is
+   flagged (`ResolvedTrack.OffsetMismatch`). Task 4 must log it as a notice. Zones are worked out only for regions
+   that aren't in the table.
+
+**Risk for Stage 3:** on 2026-12-16, supercars.com/events/* answered a plain HTTP client with a Cloudflare
+challenge (HTTP 403, "Just a moment..."). This may also affect the live fixture fetch in 3.1 and the daily job.
