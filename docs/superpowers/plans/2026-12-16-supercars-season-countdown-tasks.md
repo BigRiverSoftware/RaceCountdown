@@ -45,10 +45,10 @@ Key: `[ ]` not started · `[~]` in progress · `[x]` done (commit noted)
 
 ## Stage 4: What people see
 
-- [ ] **4.1 Page and widget wording** (plan Task 6). "ITM Taupō Super 440 · Race 17" (the race is shown only when a
+- [x] **4.1 Page and widget wording** (plan Task 6, commit `9bda569`). "ITM Taupō Super 440 · Race 17" (the race is shown only when a
   round has more than one), "Supercars Championship · Taupō, NZ", "Next round / TBA" between seasons, and
   screen-reader text that names the race.
-- [ ] **4.2 Switch the app over and rename it** (plan Task 7). The app and both sets of widgets follow the whole
+- [x] **4.2 Switch the app over and rename it** (plan Task 7, commit `65ed692`). The app and both sets of widgets follow the whole
   season. Every visible name becomes "Supercars Countdown", and the disclaimer becomes "Not affiliated with
   Supercars." The install ids stay the same. The Android and Windows apps must both build cleanly.
 
@@ -165,3 +165,18 @@ are done.
    `ApplicationVersion` stays 1: the release workflows set it from the tag.
 5. **Extra doc fixes.** `feed/README.md` described 6-hourly and push-to-dev runs the workflow doesn't have; removed.
    `docs/PLAN.md` §1, §5.1 (steps 1, 4, 6), §5.2 and §14 now match the shipped behaviour.
+
+**Stage 4 (2026-12-17): two additions to the plan.**
+
+1. **The 1×1 widget's screen-reader text.** It built its sentences from the widget title, so a two-race round
+   would have read "until the ITM Taupō Super 440 · Race 17". The widget data now carries the same target
+   phrase as the page ("Race 17 of the ITM Taupō Super 440"), and the 1×1 widget uses it.
+2. **Two more visible names.** The "BATHURST COUNTDOWN" wordmark at the top of the page now reads
+   "SUPERCARS COUNTDOWN", and the Windows widget's screenshot text says "Supercars Countdown widget".
+3. **What people see today.** The live feed has dates only, so every round shows "TBA" with its dates, and no
+   "· Race 17" label appears until race times return (Stage 3 note 8). The labels are covered by tests with
+   made-up race times.
+4. **Checked:** Core tests 177/177 and builder tests 102/102. Android and Windows both build with no warnings or
+   errors, and the built Android manifest has the new labels with the old receiver names. **Not checked:** the app
+   on a phone or PC, and the widgets on a home screen or the Widgets Board.
+5. **Docs.** The docs from Stage 5 now match the app.
