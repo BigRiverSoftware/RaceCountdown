@@ -62,9 +62,9 @@ Key: `[ ]` not started · `[~]` in progress · `[x]` done (commit noted)
 
 ## Stage 6: Final check
 
-- [ ] **6.1 Whole-branch review.** A reviewer checks the full branch against the spec. Then all tests run and both
-  apps build.
-- [ ] **6.2 Hand-back.** Summarise what changed, what was tested, and anything that couldn't be verified, such as
+- [x] **6.1 Whole-branch review.** A reviewer checks the full branch against the spec. Then all tests run and both
+  apps build. Verdict: ready to merge, with no Critical or Important issues. See the Stage 6 notes.
+- [x] **6.2 Hand-back.** Summarise what changed, what was tested, and anything that couldn't be verified, such as
   whether the keep-alive actually resets GitHub's 60-day timer. Nothing is pushed or merged.
 
 ## Notes
@@ -180,3 +180,35 @@ are done.
    errors, and the built Android manifest has the new labels with the old receiver names. **Not checked:** the app
    on a phone or PC, and the widgets on a home screen or the Widgets Board.
 5. **Docs.** The docs from Stage 5 now match the app.
+
+**Stage 6 (2026-12-17): final check.**
+
+1. **Review.** A reviewer read the whole branch (`fd5c63a..c346df1`) against the spec, plan, these notes and
+   DECISIONS S-1 to S-12. Verdict: ready to merge, with no Critical or Important issues. It confirmed the following:
+   - 1.0.x feed compatibility is kept: Bathurst's ids and `Bathurst1000MainRace` are unchanged.
+   - The install ids are unchanged: the Android receiver names and `ApplicationId`, and the Windows Identity, COM GUID and widget ids.
+   - The countdown rule is shared by the page and every widget.
+   - Scraped text is sanitised and the parser fails closed.
+2. **Checked:** `dotnet build RaceCountdown.slnx` builds Android and Windows with 0 warnings and 0 errors. Core tests
+   pass 177/177 and builder tests pass 102/102.
+3. **Minor points left for the owner** (none block merging):
+   - **A placeholder date stops the daily publish.** A round whose dates are "TBC" or "TBA" on racingcalendar.net
+     makes `RacingCalendarParser.ParseDates` throw (checked). The job then exits with code 2, so no new feed is
+     published until the date is fixed. The previous feed stays live. One option is to skip that round and log
+     a notice. The other is to keep failing and document it in `feed/README.md`.
+   - **A sponsor change can change ids.** Circuit slugs include sponsor names, for example
+     `buckby-motors-symmons-plains-raceway`. If the site re-slugs a venue when its sponsor changes, the round's
+     event and track ids change. `CheckDateMoves` then sees a removed round and an added one, which is the known gap
+     in Stage 3 note 5. One fix is a notice that lists the round ids added or removed since the previous feed.
+   - **An override with no race session is skipped.** A Confirmed round in `overrides.json` that has only
+     practice or qualifying sessions is skipped by the countdown, which moves to the next round instead of
+     showing TBA. This could be documented where `feed/README.md` explains overrides.
+   - **Smaller points.** No page-level test checks the text shown when no round exists. The unused supercars.com
+     reader is still maintained. `CountryCode` needs ICU culture data, which isn't a problem today.
+4. **Not verified:**
+   - The app on a phone or PC, and the widgets on a home screen or the Widgets Board.
+   - Installing 1.1.0 over an installed 1.0.x build. The ids were checked by reading the code only.
+   - Whether the keep-alive step resets GitHub's 60-day timer. This can only be seen after 60 quiet days; the
+     fallback is in S-10.
+   - Whether racingcalendar.net's dates and coordinates are accurate.
+5. Nothing was pushed or merged.
