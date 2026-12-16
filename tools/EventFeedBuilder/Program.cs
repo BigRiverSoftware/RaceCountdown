@@ -65,7 +65,7 @@ catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException o
 var (feed, notices) = FeedBuilder.BuildWithNotices(calendar, sessionsBySlug, overrides, now);
 foreach (var notice in notices)
 {
-    Console.WriteLine($"::notice::{notice}");
+    Console.WriteLine(WorkflowCommands.Notice(notice));
 }
 
 var json = FeedSerializer.Serialize(feed);
