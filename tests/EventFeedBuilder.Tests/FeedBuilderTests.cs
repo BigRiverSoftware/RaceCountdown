@@ -7,7 +7,8 @@ public class FeedBuilderTests
     private static readonly CalendarEntry Bathurst2026 = new(
         "2026-bathurst-1000", "2026 Bathurst 1000", "Bathurst, NSW",
         new DateTimeOffset(2026, 10, 8, 6, 0, 0, TimeSpan.FromHours(11)),
-        new DateTimeOffset(2026, 10, 11, 18, 0, 0, TimeSpan.FromHours(11)));
+        new DateTimeOffset(2026, 10, 11, 18, 0, 0, TimeSpan.FromHours(11)),
+        null);
 
     private static readonly SourceSession MainRace = new(
         "Race 30", "Race", FeedBuilder.MainSeriesName,

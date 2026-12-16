@@ -17,6 +17,51 @@ public class SupercarsParserTests
     }
 
     [Fact]
+    public void Calendar_entries_carry_the_sponsor_name()
+    {
+        var calendar = SupercarsParser.ParseCalendar(Fixtures.Read("calendar.html"));
+
+        Assert.Equal("ITM", calendar.Single(e => e.Slug == "2026-taupo").SponsorName);
+        Assert.Null(calendar.Single(e => e.Slug == "2026-melbourne-supersprint").SponsorName);
+        Assert.Equal(14, calendar.Count);
+    }
+
+    [Fact]
+    public void Every_2026_round_has_a_clean_name()
+    {
+        var calendar = SupercarsParser.ParseCalendar(Fixtures.Read("calendar.html"));
+        var names = calendar
+            .Where(e => e.Slug.StartsWith("2026-", StringComparison.Ordinal))
+            .ToDictionary(e => e.Slug, e => RoundNames.Derive(e.Title, e.SponsorName));
+
+        Assert.Equal(14, names.Count);
+        Assert.All(names.Values, n =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(n));
+            Assert.DoesNotMatch(@"^\d{4}\b", n);
+        });
+
+        var expected = new Dictionary<string, string>
+        {
+            ["2026-bathurst-1000"] = "Bathurst 1000",
+            ["2026-gold-coast"] = "Gold Coast 500",
+            ["2026-sandown"] = "Oil Sandown 500",
+            ["2026-adelaide"] = "Adelaide Grand Final",
+            ["2026-sydney"] = "Sydney 500",
+            ["2026-melbourne-supersprint"] = "Melbourne SuperSprint",
+            ["2026-taupo"] = "Taupō Super 440",
+            ["2026-christchurch"] = "Christchurch Super 440",
+            ["2026-tasmania"] = "Tasmania Super 440",
+            ["2026-darwin"] = "Darwin Triple Crown",
+            ["2026-townsville"] = "Townsville 500",
+            ["2026-perth"] = "Perth Super 440",
+            ["2026-ipswich"] = "Ipswich Super 440",
+            ["2026-the-bend"] = "500 at The Bend",
+        };
+        Assert.Equal(expected.OrderBy(p => p.Key), names.OrderBy(p => p.Key));
+    }
+
+    [Fact]
     public void Calendar_has_the_bathurst_1000_with_offset_dates()
     {
         var bathurst = Assert.Single(FeedBuilder.BathurstEntries(SupercarsParser.ParseCalendar(Fixtures.Read("calendar.html"))));
