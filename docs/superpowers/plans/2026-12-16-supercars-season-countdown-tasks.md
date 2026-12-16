@@ -54,10 +54,11 @@ Key: `[ ]` not started · `[~]` in progress · `[x]` done (commit noted)
 
 ## Stage 5: Publishing and release prep
 
-- [ ] **5.1 Keep the daily job alive** (plan Task 8). Add the GitHub keep-alive step so the job isn't switched off
-  after 60 quiet days.
-- [ ] **5.2 Built-in data, docs and version** (plan Task 9). Regenerate the race data shipped with the app,
-  update the README, feed docs, plan and decisions log, and set the version to 1.1.0.
+- [x] **5.1 Keep the daily job alive** (plan Task 8, commit `79a9d37`). Add the GitHub keep-alive step so the job
+  isn't switched off after 60 quiet days. A `keepalive` job runs after every scheduled run, even a failed one.
+- [x] **5.2 Built-in data, docs and version** (plan Task 9, commit `8812773`). Regenerate the race data shipped with
+  the app, update the README, feed docs, plan and decisions log, and set the version to 1.1.0. The built-in data
+  is 28 rounds (2026 and 2027), dates only.
 
 ## Stage 6: Final check
 
@@ -144,3 +145,23 @@ challenge (HTTP 403, "Just a moment..."). This may also affect the live fixture 
 8. **Effect on later stages.** 4.1's "· Race 17" labels need race sessions, so they won't show until times
    return, either from an override or from a source that has them. 5.2's built-in data will be dates only.
    Run 5.1's keep-alive check against the new source.
+
+**Stage 5 (2026-12-17): done before Stage 4.** 5.1 doesn't depend on Stage 4. 5.2's README and docs describe the
+renamed whole-season app, which Stage 4 delivers on this branch. So the docs run ahead of the app until 4.1 and 4.2
+are done.
+
+1. **Keep-alive.** The gh CLI source shows that `gh workflow enable publish-feed.yml` (named by file) calls the
+   enable API even when the workflow is already on, so the step won't fail on normal days. Whether it resets
+   GitHub's 60-day timer can only be seen after 60 quiet days. The fallback (a heartbeat commit to a `keepalive`
+   branch) is in `docs/DECISIONS.md` S-10 and `feed/README.md`.
+2. **Built-in data from a live run.** The plan's command read the old supercars.com test pages (`Fixtures/2027`,
+   never saved). The racingcalendar.net test pages are trimmed, so they can't build a whole feed. The snapshot comes
+   from a live run on 2026-12-17, checked against the live feed: 28 rounds, all `DateTba`, every check passed, no
+   notices.
+3. **Decisions log.** The plan's list was written for supercars.com. `docs/DECISIONS.md` "Whole season" (S-1 to S-12)
+   records what was built instead: coordinates-based time zones, circuit-page countries, the racingcalendar.net
+   error handling, the date-move check and its known gap.
+4. **Version.** `ApplicationDisplayVersion` 1.1.0 and `PackageVersion` 1.1.0.0, as in the 1.0.8.0 bump.
+   `ApplicationVersion` stays 1: the release workflows set it from the tag.
+5. **Extra doc fixes.** `feed/README.md` described 6-hourly and push-to-dev runs the workflow doesn't have; removed.
+   `docs/PLAN.md` §1, §5.1 (steps 1, 4, 6), §5.2 and §14 now match the shipped behaviour.
