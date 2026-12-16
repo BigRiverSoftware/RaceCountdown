@@ -35,7 +35,8 @@ public static partial class RacingCalendarParser
     private static partial Regex DateRange();
 
     // Circuit slugs become track and event ids, so they must already match the feed schema's id pattern.
-    [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
+    // \A and \z, not ^ and $: in .NET, $ also matches before a trailing line break.
+    [GeneratedRegex(@"\A[a-z0-9]+(?:-[a-z0-9]+)*\z")]
     private static partial Regex Slug();
 
     // Runs of whitespace or control characters, collapsed to one space. The site is community-edited, and scraped

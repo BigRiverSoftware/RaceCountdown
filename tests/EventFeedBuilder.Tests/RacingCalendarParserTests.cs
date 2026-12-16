@@ -71,6 +71,7 @@ public class RacingCalendarParserTests
 
     [Theory]
     [InlineData("sandown\n::warning::x")]
+    [InlineData("sandown-raceway\n")]
     [InlineData("Sandown-Raceway")]
     [InlineData("../sandown")]
     public void Rejects_a_circuit_slug_that_is_not_plain_lowercase_words(string slug)
