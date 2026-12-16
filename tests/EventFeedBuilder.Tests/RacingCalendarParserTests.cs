@@ -60,6 +60,32 @@ public class RacingCalendarParserTests
         Assert.Equal(("Lakeside & Park", "Smith's 300"), (round.CircuitName, round.EventName));
     }
 
+    [Fact]
+    public void Collapses_line_breaks_and_control_characters_in_scraped_text()
+    {
+        // The site is community-edited; a line break could otherwise start a workflow command in the job log.
+        var round = Assert.Single(RacingCalendarParser.ParseSeason(Row("1–3 May", circuit: "Sandown\r\n::warning::x", eventName: "Sandown\n::add-mask::\u0007500"), 2026));
+
+        Assert.Equal(("Sandown ::warning::x", "Sandown ::add-mask:: 500"), (round.CircuitName, round.EventName));
+    }
+
+    [Theory]
+    [InlineData("sandown\n::warning::x")]
+    [InlineData("Sandown-Raceway")]
+    [InlineData("../sandown")]
+    public void Rejects_a_circuit_slug_that_is_not_plain_lowercase_words(string slug)
+    {
+        Assert.Throws<FormatException>(() => RacingCalendarParser.ParseSeason(Row("1–3 May", slug: slug), 2026));
+    }
+
+    [Fact]
+    public void Quotes_unreadable_dates_on_one_line()
+    {
+        var ex = Assert.Throws<FormatException>(() => RacingCalendarParser.ParseSeason(Row("1 May\n::error::x"), 2026));
+
+        Assert.DoesNotContain('\n', ex.Message);
+    }
+
     [Theory]
     [InlineData("TBA")]
     [InlineData("31 Foo")]

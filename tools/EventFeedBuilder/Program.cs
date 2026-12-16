@@ -69,7 +69,18 @@ catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException o
     return 2;
 }
 
-var (feed, notices) = RacingCalendarFeedBuilder.Build(rounds, circuits, overrides, now);
+BuildResult built;
+try
+{
+    built = RacingCalendarFeedBuilder.Build(rounds, circuits, overrides, now);
+}
+catch (InvalidOperationException ex)
+{
+    Console.Error.WriteLine($"The feed could not be built: {ex.Message}");
+    return 1;
+}
+
+var (feed, notices) = built;
 foreach (var notice in notices)
 {
     Console.WriteLine(WorkflowCommands.Notice(notice));

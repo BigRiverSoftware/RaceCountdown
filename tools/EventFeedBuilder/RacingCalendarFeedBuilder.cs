@@ -24,6 +24,12 @@ public static class RacingCalendarFeedBuilder
             ?? throw new InvalidOperationException($"overrides.json must define track '{FeedBuilder.TrackId}'.");
         var bathurstZone = TrackTime.FindZone(bathurstTrack.TimeZoneId);
 
+        var repeatedBathurst = rounds.Where(IsBathurst).GroupBy(r => r.StartDate.Year).FirstOrDefault(g => g.Count() > 1);
+        if (repeatedBathurst is not null)
+        {
+            throw new InvalidOperationException($"The {repeatedBathurst.Key} season lists more than one Bathurst 1000.");
+        }
+
         var notices = new List<string>();
         var derived = new Dictionary<string, Track>(StringComparer.Ordinal);
         foreach (var round in rounds.Where(r => !IsBathurst(r)).DistinctBy(r => r.CircuitSlug))
@@ -76,9 +82,16 @@ public static class RacingCalendarFeedBuilder
         return new BuildResult(feed, notices);
     }
 
-    /// <summary>The Bathurst 1000 keeps its long-standing event id and the curated Mount Panorama track.</summary>
+    /// <summary>racingcalendar.net's slug for Mount Panorama.</summary>
+    public const string BathurstCircuitSlug = "mount-panorama-motor-racing-circuit-bathurst";
+
+    /// <summary>
+    /// The Bathurst 1000 keeps its long-standing event id and the curated Mount Panorama track. The source is
+    /// community-edited, so both the circuit and the name must match: renaming another round can't take its place.
+    /// </summary>
     public static bool IsBathurst(SeasonRound round) =>
-        round.EventName.Contains(FeedBuilder.EventName, StringComparison.OrdinalIgnoreCase);
+        round.CircuitSlug == BathurstCircuitSlug
+        && round.EventName.Contains(FeedBuilder.EventName, StringComparison.OrdinalIgnoreCase);
 
     private static RaceEvent Event(string id, string trackId, string name, SeasonRound round) =>
         new(id, FeedBuilder.SeriesId, trackId, name, round.StartDate, round.EndDate, EventStatus.DateTba, []);

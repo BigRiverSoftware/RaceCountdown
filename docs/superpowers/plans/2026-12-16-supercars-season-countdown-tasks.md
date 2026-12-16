@@ -130,7 +130,12 @@ challenge (HTTP 403, "Just a moment..."). This may also affect the live fixture 
    `mount-panorama` track. Only Bathurst was ever published, so no live ids changed.
 5. **Community-edited source.** Anyone with an account can edit racingcalendar.net. The new
    `PublishChecks.CheckDateMoves` blocks publishing if a round's start date moves more than 7 days, unless the
-   round is in `overrides.json`.
+   round is in `overrides.json`. Following a security review, all scraped text has line breaks and control
+   characters collapsed, so it can't start a workflow command in the job log. Circuit slugs must match
+   `^[a-z0-9]+(-[a-z0-9]+)*$`. The Bathurst 1000 must be at Mount Panorama as well as named so, and a season with two
+   fails the build. **Known gap:** the date check matches rounds by id, and the id includes the circuit. So an
+   edit that changes a round's circuit, or removes a round and adds another, isn't caught. Closing that needs a
+   review step for added and removed rounds. That's the owner's call.
 6. **Test fix.** JsonSchema.Net registers schemas globally by `$id`, so a second test class that loaded
    `events.schema.json` made 12 tests fail. The schema is now loaded once, in `Fixtures.Schema`.
 7. **Left in place.** The supercars.com reader (`SupercarsSource`, `SupercarsParser`, `NextFlightData`,

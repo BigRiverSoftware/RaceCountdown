@@ -34,6 +34,15 @@ public static partial class RacingCalendarParser
     [GeneratedRegex(@"^(?<d1>\d{1,2})(?:\s+(?<m1>[A-Za-z]{3,}))?(?:\s*[–—-]\s*(?<d2>\d{1,2})\s+(?<m2>[A-Za-z]{3,}))?$")]
     private static partial Regex DateRange();
 
+    // Circuit slugs become track and event ids, so they must already match the feed schema's id pattern.
+    [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$")]
+    private static partial Regex Slug();
+
+    // Runs of whitespace or control characters, collapsed to one space. The site is community-edited, and scraped
+    // text reaches the job log, where a line break could start a workflow command.
+    [GeneratedRegex(@"[\s\p{Cc}]+")]
+    private static partial Regex SpaceOrControl();
+
     [GeneratedRegex("""page-intro-description-subrow[^>]*>(?<place>[^<]*)<a[^>]*>(?<country>[^<]+)</a>""")]
     private static partial Regex CircuitPlace();
 
@@ -79,9 +88,15 @@ public static partial class RacingCalendarParser
             throw new FormatException($"A {year} round could not be read. The page layout has probably changed.");
         }
 
+        var slug = match.Groups["slug"].Value;
+        if (!Slug().IsMatch(slug))
+        {
+            throw new FormatException($"A {year} round has a circuit link that isn't a plain slug.");
+        }
+
         var (start, end) = ParseDates(Text(match.Groups["dates"].Value), year);
         return new SeasonRound(
-            match.Groups["slug"].Value,
+            slug,
             Text(match.Groups["circuit"].Value),
             Text(match.Groups["country"].Value),
             Text(match.Groups["event"].Value),
@@ -120,5 +135,5 @@ public static partial class RacingCalendarParser
             ? date.Month
             : throw new FormatException($"Unknown month in round dates '{text}'.");
 
-    private static string Text(string html) => WebUtility.HtmlDecode(html).Trim();
+    private static string Text(string html) => SpaceOrControl().Replace(WebUtility.HtmlDecode(html), " ").Trim();
 }

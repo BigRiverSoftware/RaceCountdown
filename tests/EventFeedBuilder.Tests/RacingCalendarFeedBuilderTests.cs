@@ -147,9 +147,31 @@ public class RacingCalendarFeedBuilderTests
     }
 
     [Fact]
+    public void A_round_named_bathurst_1000_at_another_circuit_is_not_the_bathurst_1000()
+    {
+        var impostor = Round("sandown-raceway", "Repco Bathurst 1000", new DateOnly(2027, 9, 17));
+
+        Assert.False(RacingCalendarFeedBuilder.IsBathurst(impostor));
+        var feed = RacingCalendarFeedBuilder.Build([impostor], Circuits([impostor]), Fixtures.Overrides(), Now).Feed;
+        Assert.Equal("sandown-raceway", feed.Events.Single(e => e.StartDate is not null).TrackId);
+    }
+
+    [Fact]
+    public void Two_bathurst_1000s_in_one_season_fail_the_build()
+    {
+        var rounds = new[]
+        {
+            Round(RacingCalendarFeedBuilder.BathurstCircuitSlug, "Repco Bathurst 1000", new DateOnly(2027, 10, 7)),
+            Round(RacingCalendarFeedBuilder.BathurstCircuitSlug, "Bathurst 1000 Rerun", new DateOnly(2027, 11, 4)),
+        };
+
+        Assert.Throws<InvalidOperationException>(() => RacingCalendarFeedBuilder.Build(rounds, Circuits([]), Fixtures.Overrides(), Now));
+    }
+
+    [Fact]
     public void Without_an_upcoming_bathurst_round_a_placeholder_is_published()
     {
-        var rounds = new[] { Round("mount-panorama-motor-racing-circuit-bathurst", "Repco Bathurst 1000", new DateOnly(2026, 10, 8)) };
+        var rounds = new[] { Round(RacingCalendarFeedBuilder.BathurstCircuitSlug, "Repco Bathurst 1000", new DateOnly(2026, 10, 8)) };
 
         var feed = RacingCalendarFeedBuilder.Build(rounds, Circuits([]), Fixtures.Overrides(), Now).Feed;
 
