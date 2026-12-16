@@ -2,10 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace EventFeedBuilder;
 
-/// <summary>
-/// Derives display names and stable keys for rounds. Sponsors are matched word by word, not as a whole string,
-/// because the source's sponsor names are often logo labels ("Penrite Event Logo", "bp - event sponsor").
-/// </summary>
+/// <summary>Derives display names and stable keys for rounds.</summary>
 public static partial class RoundNames
 {
     [GeneratedRegex(@"^\d{4}\s+")]
@@ -14,28 +11,17 @@ public static partial class RoundNames
     [GeneratedRegex(@"^\d{4}-")]
     private static partial Regex LeadingYearSlug();
 
-    /// <summary>The title without its leading year and leading sponsor words.</summary>
-    public static string Derive(string title, string? sponsorName)
+    /// <summary>
+    /// The title without its leading year: "2026 ITM Taupō Super 440" gives "ITM Taupō Super 440". The sponsor is
+    /// part of the round's name and is kept.
+    /// </summary>
+    public static string Derive(string title)
     {
-        var withoutYear = LeadingYear().Replace(title, "").Trim();
-
-        var titleWords = Split(withoutYear);
-        var sponsorWords = Split(sponsorName);
-
-        var matched = 0;
-        while (matched < titleWords.Length && matched < sponsorWords.Length
-               && string.Equals(titleWords[matched], sponsorWords[matched], StringComparison.OrdinalIgnoreCase))
-        {
-            matched++;
-        }
-
-        var name = string.Join(' ', titleWords.Skip(matched));
-        return name.Length == 0 ? withoutYear : name;
+        var trimmed = title.Trim();
+        var name = LeadingYear().Replace(trimmed, "");
+        return name.Length == 0 ? trimmed : name;
     }
 
     /// <summary>The slug without its leading year, so the same round matches across seasons.</summary>
     public static string SlugKey(string slug) => LeadingYearSlug().Replace(slug, "");
-
-    private static string[] Split(string? text) =>
-        (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 }

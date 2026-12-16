@@ -67,7 +67,6 @@ nothing and picks up late time changes.
 - What the calendar gives for each round, from the saved 2026 page:
   - `slug`, e.g. `2026-taupo`
   - `title`, e.g. `2026 ITM Taupō Super 440`
-  - `sponsor.name`, e.g. `ITM`, or no sponsor
   - `location`, always `City, REGION`, e.g. `Taupō, NZ` or `Tailem Bend, SA`
   - `startDate` and `endDate`, with UTC offsets
 
@@ -97,22 +96,21 @@ option keeps a live countdown on screen all weekend.
 Keep the existing 2-second pause. That's about 15 requests per run. Every calendar entry is treated as a
 championship round; the 2026 page lists only championship rounds.
 
-**Parse more calendar fields.** `CalendarEntry` gains `SponsorName` (from `sponsor.name`, null when absent).
-`Location` is already parsed.
+**Calendar fields.** `Location` is already parsed. No new calendar field is needed.
 
 **Round name, derived.**
-1. Take `title`.
+1. Take `title`, trimmed.
 2. Remove the leading year and space (`^\d{4}\s+`).
-3. If there is a sponsor, remove `sponsorName` and the space after it, at the start, ignoring case.
-4. Trim what's left.
+3. If nothing is left, use the trimmed title.
+
+**The sponsor's name is kept** (owner's decision, 2026-12-16). It is part of the round's name as Supercars
+publishes it, and the calendar's `sponsor.name` field is often a logo label ("Penrite Event Logo",
+"bp - event sponsor") that can't be used to remove it reliably.
 
 Examples:
-- "2026 ITM Taupō Super 440" with sponsor "ITM" gives "Taupō Super 440".
-- "2026 Bathurst 1000" with no sponsor gives "Bathurst 1000".
-- "2026 AirTouch 500 at The Bend" with sponsor "AirTouch" gives "500 at The Bend".
-
-That last one reads oddly, but it is accepted: it is what the source says, and it needs no table. If the result is
-empty, use the title without the year.
+- "2026 ITM Taupō Super 440" gives "ITM Taupō Super 440".
+- "2026 Bathurst 1000" gives "Bathurst 1000".
+- "2026 AirTouch 500 at The Bend" gives "AirTouch 500 at The Bend".
 
 **Track, derived from `location`.**
 - **Region → IANA zone and country code.** A small fixed table in code, used first because it gives named zones
@@ -248,10 +246,10 @@ It is accepted.
 
 ### 4. Wording (page and widgets)
 
-- **Title:** the round name, e.g. "Taupō Super 440".
+- **Title:** the round name, e.g. "ITM Taupō Super 440".
 - **Race name:** when the round has **more than one** championship race, show which race. The label is the
   session's name **from the feed as published**, which is the site's season-numbered name (e.g.
-  "Taupō Super 440 · Race 17"). It is not renumbered within the round, so no schema, id or model change is
+  "ITM Taupō Super 440 · Race 17"). It is not renumbered within the round, so no schema, id or model change is
   needed, and it matches what Supercars broadcasts use. On the page it goes next to the start time. On the
   widgets it goes wherever the title is shown. Single-race rounds such as Bathurst don't show "Race 30".
 - **Phases between races** use the existing per-race logic, unchanged. While Race 1 runs, the phase is Live for
@@ -259,7 +257,7 @@ It is accepted.
   depending on whether Race 2 is within 24 hours. There is no separate "round underway" state.
 - **Subtitle:** "Supercars Championship · Taupō, NZ". When the track name is just the city, show only the
   location. Bathurst keeps "Mount Panorama Circuit, Bathurst, NSW".
-- **Accessible text:** names the race, e.g. "3 days, 4 hours, 7 minutes until Race 17 of the Taupō Super 440".
+- **Accessible text:** names the race, e.g. "3 days, 4 hours, 7 minutes until Race 17 of the ITM Taupō Super 440".
 - **TBA for a dated round:** "TBA" with the round's dates, as today for Bathurst.
 - **TBA with no round** (between seasons, before the calendar is published): title "Next round", banner "TBA",
   detail "The next season's calendar has not been published yet". Replaces `DefaultTitle = "Bathurst 1000"`.
@@ -291,7 +289,8 @@ or the release artifact names (unless the owner asks).
   tests. The 2026 `calendar.html` also covers every 2026 venue for the derivation tests.
 - **Bundled snapshot:** regenerate `Resources/Raw/events.snapshot.json` offline from the fixtures.
 - **Builder tests:**
-  - **Names:** sponsor stripping, with and without a sponsor, including the "500 at The Bend" case.
+  - **Names:** the leading year is removed and the sponsor is kept, for every 2026 round; a title without a year
+    is unchanged.
   - **Venues:** every 2026 and 2027 location gives the right table zone. An unknown country at a whole-hour
     offset gets `Etc/GMT∓N`. A half-hour or daylight-saving offset gets a matching zone that has no
     abbreviation. A table zone that disagrees with the source falls back to a worked-out zone. Offsets no zone

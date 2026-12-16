@@ -11,9 +11,9 @@ Key: `[ ]` not started · `[~]` in progress · `[x]` done (commit noted)
 
 ## Stage 1: How the feed reads the calendar
 
-- [x] **1.1 Round names** (plan Task 1, commit `d35360b`). Read the sponsor field from the calendar, and turn "2026 ITM Taupō
-  Super 440" into "Taupō Super 440". Tests cover odd titles: sponsor in a different case, sponsor not at the
-  start, no year, title that is only the sponsor.
+- [x] **1.1 Round names** (plan Task 1, commits `d35360b`, then the sponsor change). Turn "2026 ITM Taupō
+  Super 440" into "ITM Taupō Super 440": only the year is removed, and the sponsor's name is kept. Tests cover a
+  title with no year, nothing after the year, odd casing and every 2026 round.
 - [x] **1.2 Venues and time zones** (plan Task 2, commit `284d7ec`). Turn "Taupō, NZ" into a track with the right time zone,
   checked against the site's own UTC offsets. A new country gets its zone worked out from those offsets,
   labelled "UTC+08:00". Tests cover every 2026 venue, a daylight-saving change mid-round, a new country, a
@@ -38,7 +38,7 @@ Key: `[ ]` not started · `[~]` in progress · `[x]` done (commit noted)
 
 ## Stage 4: What people see
 
-- [ ] **4.1 Page and widget wording** (plan Task 6). "Taupō Super 440 · Race 17" (the race is shown only when a
+- [ ] **4.1 Page and widget wording** (plan Task 6). "ITM Taupō Super 440 · Race 17" (the race is shown only when a
   round has more than one), "Supercars Championship · Taupō, NZ", "Next round / TBA" between seasons, and
   screen-reader text that names the race.
 - [ ] **4.2 Switch the app over and rename it** (plan Task 7). The app and both sets of widgets follow the whole
@@ -63,14 +63,12 @@ Key: `[ ]` not started · `[~]` in progress · `[x]` done (commit noted)
 
 <!-- Problems, deviations from the plan, and decisions made during implementation go here. -->
 
-**Stage 1 (2026-12-16): two deviations from the spec, both forced by the real calendar data.**
+**Stage 1 (2026-12-16): two changes from the original spec.**
 
-1. **Sponsor names are matched word by word.** On supercars.com, `sponsor.name` is often a logo label, not the
-   sponsor: "Bosch Power Tools - Event Logo", "bp - event sponsor", "Penrite Event Logo", and "White" on Bathurst.
-   Matching the whole string would leave the sponsor in 5 of the 14 names. Instead, the leading title words that
-   match the sponsor's leading words are removed, ignoring case. Every 2026 round now reads cleanly. One reads
-   oddly: Sandown becomes "Oil Sandown 500", because the title says "Penrite Oil" and the sponsor field says
-   "Penrite Event Logo". Like "500 at The Bend", it is accepted.
+1. **Round names keep the sponsor's name** (owner's decision, after Stage 1 was first done). The first version
+   removed the sponsor by matching the calendar's `sponsor.name` word by word. That field is often a logo label
+   ("Bosch Power Tools - Event Logo", "bp - event sponsor"), so it was unreliable. Now only the year is removed,
+   e.g. "ITM Taupō Super 440", and the sponsor field isn't parsed at all. The spec and plan are updated.
 2. **A known Australian state or NZ always gets its own time zone.** The calendar gives wrong UTC offsets for two
    rounds: Launceston, TAS at +11:00 in May (it should be +10:00) and Darwin, NT at +10:00 in June (it should be
    +09:30). The spec said a disagreeing table zone should be replaced by one worked out from the offsets. That

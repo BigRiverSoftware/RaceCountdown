@@ -6,8 +6,8 @@
 supercars.com/calendar, with no hand-kept data. The app is renamed "Supercars Countdown".
 
 **Architecture:** The daily GitHub Actions feed builder reads every round on the calendar. It works out round names
-(sponsor stripped) and tracks (location → time zone, checked against the source's UTC offsets) by itself. It then
-publishes the same schema-v1 `events.json` to GitHub Pages. Core gains a "next round" selector that never skips a
+(the title without its year, sponsor kept) and tracks (location → time zone, checked against the source's UTC
+offsets) by itself. It then publishes the same schema-v1 `events.json` to GitHub Pages. Core gains a "next round" selector that never skips a
 round with unpublished times. The app and widgets switch from the Bathurst filter to a championship-races filter.
 
 **Tech Stack:** .NET 10, .NET MAUI (Android, Windows), xUnit, System.Text.Json, GitHub Actions and Pages.
@@ -37,9 +37,7 @@ round with unpublished times. The app and widgets switch from the Bathurst filte
 2. **Race 1 ends and Race 2 is the same day.** The Live state's `NextPhaseChangeUtc` is Race 1's `EndUtc`. At that
    moment the state must become RaceDay for Race 2, not TBA or the next round. The test is in Task 4.
 3. **Odd titles and locations:**
-   - a sponsor in a different case;
-   - a sponsor that isn't at the start of the title;
-   - a title that is only the sponsor;
+   - a title with no year, or nothing after the year;
    - no comma in the location;
    - diacritics, e.g. "Taupō".
 
@@ -52,41 +50,33 @@ round with unpublished times. The app and widgets switch from the Bathurst filte
 
 ---
 
-### Task 1: Calendar sponsor and round names
+### Task 1: Round names
+
+> **Changed 2026-12-16 (owner's decision):** the sponsor's name is kept in the round name. Only the leading year
+> is removed. No sponsor field is parsed.
 
 **Files:**
-- Modify: `tools/EventFeedBuilder/SupercarsParser.cs` (`CalendarEntry`, `ParseCalendar`)
 - Create: `tools/EventFeedBuilder/RoundNames.cs`
-- Test: `tests/EventFeedBuilder.Tests/SupercarsParserTests.cs`, `tests/EventFeedBuilder.Tests/RoundNamesTests.cs`
+- Test: `tests/EventFeedBuilder.Tests/RoundNamesTests.cs`, `tests/EventFeedBuilder.Tests/SupercarsParserTests.cs`
 
 **Interfaces:**
-- Produces: `CalendarEntry(string Slug, string Title, string? Location, DateTimeOffset Start, DateTimeOffset End, string? SponsorName)`.
-  `SponsorName` is added last.
-- Produces: `static class RoundNames { static string Derive(string title, string? sponsorName); static string SlugKey(string slug); }`.
+- Produces: `static class RoundNames { static string Derive(string title); static string SlugKey(string slug); }`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```csharp
-// SupercarsParserTests
-[Fact]
-public void Calendar_entries_carry_the_sponsor_name()
-{
-    var calendar = SupercarsParser.ParseCalendar(Fixtures.Read("calendar.html"));
-    Assert.Equal("ITM", calendar.Single(e => e.Slug == "2026-taupo").SponsorName);
-    Assert.Equal(14, calendar.Count);
-}
-
 // RoundNamesTests
 [Theory]
-[InlineData("2026 ITM Taupō Super 440", "ITM", "Taupō Super 440")]
-[InlineData("2026 Bathurst 1000", null, "Bathurst 1000")]
-[InlineData("2026 AirTouch 500 at The Bend", "AirTouch", "500 at The Bend")]
-[InlineData("2026 bp Adelaide Grand Final", "BP", "Adelaide Grand Final")]                         // case-insensitive
-[InlineData("2026 Sandown 500 presented by Penrite", "Penrite", "Sandown 500 presented by Penrite")] // only a leading sponsor is removed
-[InlineData("2026 ITM", "ITM", "ITM")]                                                              // empty result → title without year
-[InlineData("Melbourne SuperSprint", null, "Melbourne SuperSprint")]                                // no year
-public void Derive(string title, string? sponsor, string expected) =>
-    Assert.Equal(expected, RoundNames.Derive(title, sponsor));
+[InlineData("2026 ITM Taupō Super 440", "ITM Taupō Super 440")]                 // the sponsor is kept
+[InlineData("2026 Bathurst 1000", "Bathurst 1000")]
+[InlineData("2026 AirTouch 500 at The Bend", "AirTouch 500 at The Bend")]
+[InlineData("2026 DUNLOP Sydney 500", "DUNLOP Sydney 500")]                     // the source's casing is kept
+[InlineData("2026 Sandown 500 presented by Penrite", "Sandown 500 presented by Penrite")]
+[InlineData(" 2026 bp Adelaide Grand Final ", "bp Adelaide Grand Final")]       // surrounding whitespace
+[InlineData("Melbourne SuperSprint", "Melbourne SuperSprint")]                  // no year
+[InlineData("2026 1000 km", "1000 km")]                                         // only one leading year is removed
+[InlineData("2026", "2026")]                                                    // nothing after the year
+public void Derive(string title, string expected) => Assert.Equal(expected, RoundNames.Derive(title));
 
 [Theory]
 [InlineData("2026-taupo", "taupo")]
@@ -95,22 +85,15 @@ public void Derive(string title, string? sponsor, string expected) =>
 public void SlugKey(string slug, string expected) => Assert.Equal(expected, RoundNames.SlugKey(slug));
 ```
 
-Also add `Every_2026_round_has_a_clean_name`. It derives every 2026 calendar entry's name and checks the following:
-- none are empty;
-- none start with a digit-year;
-- Taupō, Adelaide and Perth match the fixture.
+Also add `Every_2026_round_is_named_from_its_title_with_the_sponsor_kept`. It derives every 2026 calendar entry's
+name and asserts all 14 exactly, e.g. "ITM Taupō Super 440", "Bosch Power Tools Perth Super 440" and
+"Bathurst 1000".
 
-The Perth title is "2026 Bosch Power Tools Perth Super 440". Read its `sponsor.name` from the fixture and
-assert the result.
-
-- [ ] **Step 2: Run and see them fail** with `dotnet test tests/EventFeedBuilder.Tests`.
-  Expected: compile errors for `SponsorName` and `RoundNames`.
-- [ ] **Step 3: Implement.** In `ParseCalendar`, read `sponsor.name` when `sponsor` is an object with a
-  string `name`. `Derive` removes `^\d{4}\s+`, then a leading sponsor followed by whitespace (ordinal, ignoring
-  case), then trims. If the result is empty, it falls back to the title without the year. `SlugKey` removes a
-  leading `^\d{4}-`.
-- [ ] **Step 4: Run** `dotnet test tests/EventFeedBuilder.Tests`. Expected: all pass.
-- [ ] **Step 5: Commit**: `git commit -m "Feed builder: parse sponsor and derive round names"`
+- [x] **Step 2: Run and see them fail** with `dotnet test tests/EventFeedBuilder.Tests`.
+- [x] **Step 3: Implement.** `Derive` trims the title and removes `^\d{4}\s+`. If nothing is left, it returns the
+  trimmed title. `SlugKey` removes a leading `^\d{4}-`.
+- [x] **Step 4: Run** `dotnet test tests/EventFeedBuilder.Tests`. Expected: all pass.
+- [x] **Step 5: Commit.**
 
 ### Task 2: Track resolver (location → track and time zone)
 
@@ -328,7 +311,7 @@ Behaviour:
 - **Bathurst entries** (`BathurstSlug` matches) keep track `mount-panorama` and name `Bathurst 1000`. The track
   record must still come from the overrides, as today.
 - **Other entries:**
-  - name: `RoundNames.Derive(entry.Title, entry.SponsorName)`;
+  - name: `RoundNames.Derive(entry.Title)`;
   - track: one `TrackResolver.Resolve` per distinct location. The instants are every entry's start and end, plus
     every `SourceSession` start and end, for **all** entries at that location.
 - **Tracks in the feed:**
@@ -360,7 +343,7 @@ for s in $(grep -oE 'slug\\":\\"20[0-9]{2}-[a-z0-9-]+' "$D/calendar.html" | sed 
 - [ ] **Step 2: Write failing tests** in `FeedBuilderTests`. Use 2026 `calendar.html` with `Fixtures.SavedOn`, and
   the `2027/` set with `SavedOn2027`:
   - `Builds_every_2026_round`: 14 events. Every event's track is in `feed.Tracks`. Taupō has name
-    `Taupō Super 440`, track `taupo-nz` and zone `Pacific/Auckland`. No notices.
+    `ITM Taupō Super 440`, track `taupo-nz` and zone `Pacific/Auckland`. No notices.
   - `Bathurst_ids_name_and_track_are_unchanged`: `supercars-2026-bathurst-1000`, `Bathurst 1000`,
     `mount-panorama`, track name `Mount Panorama Circuit`.
   - `A_multi_race_round_has_every_championship_race`: from the 2027 set, pick a non-Bathurst round with
@@ -448,12 +431,12 @@ Exact copy (spec "Wording"):
 
 - [ ] **Step 1: Write failing tests:**
   - `Multi_race_round_shows_the_race_in_start_time_and_widget_title`: the widget title is
-    `"Taupō Super 440 · Race 17"`, and `StartTime` starts with `"Race 17 · "`.
+    `"ITM Taupō Super 440 · Race 17"`, and `StartTime` starts with `"Race 17 · "`.
   - `Single_race_round_shows_no_race_label`: Bathurst.
   - `Subtitle_shows_only_the_location_for_a_derived_track`: `"Supercars Championship · Taupō, NZ"`.
   - `No_round_shows_next_round_tba_with_calendar_text`
   - `Accessible_text_names_the_race`:
-    `"3 days, 4 hours, 7 minutes until Race 17 of the Taupō Super 440"`.
+    `"3 days, 4 hours, 7 minutes until Race 17 of the ITM Taupō Super 440"`.
 - [ ] **Step 2: Run and see them fail.**
 - [ ] **Step 3: Implement.** Update the existing expectations that hard-code `Bathurst 1000` as the default title.
 - [ ] **Step 4: Run** `dotnet test tests/RaceCountdown.Core.Tests`. Expected: all pass.
@@ -535,7 +518,7 @@ Update the header comment: it is a daily run, and the keep-alive resets GitHub's
   - §5.1 step 4 becomes the season-wide check.
 - Modify: `docs/DECISIONS.md`. Add a section "Whole season (2026-12-16)" listing:
   - race labels use the season numbering;
-  - sponsor stripping, and the "500 at The Bend" case;
+  - round names keep the sponsor; only the year is removed;
   - zones from the region table, otherwise inferred, with a `UTC+hh:mm` label;
   - lat/long `0`, country `ZZ`;
   - a page 404 gives TBA, any other error fails the run;

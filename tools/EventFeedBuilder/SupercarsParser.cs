@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace EventFeedBuilder;
 
 /// <summary>An event as listed on supercars.com/calendar.</summary>
-public sealed record CalendarEntry(string Slug, string Title, string? Location, DateTimeOffset Start, DateTimeOffset End, string? SponsorName);
+public sealed record CalendarEntry(string Slug, string Title, string? Location, DateTimeOffset Start, DateTimeOffset End);
 
 /// <summary>A session as listed on a supercars.com/events/{slug} page.</summary>
 public sealed record SourceSession(string Name, string Type, string SeriesName, DateTimeOffset Start, DateTimeOffset? End);
@@ -21,8 +21,7 @@ public static class SupercarsParser
                 o.GetProperty("title").GetString()!,
                 HasString(o, "location") ? o.GetProperty("location").GetString() : null,
                 ParseInstant(o.GetProperty("startDate")),
-                ParseInstant(o.GetProperty("endDate")),
-                ReadSponsorName(o)))
+                ParseInstant(o.GetProperty("endDate"))))
             .DistinctBy(e => e.Slug)
             .OrderBy(e => e.Start)
             .ToList();
@@ -42,17 +41,6 @@ public static class SupercarsParser
             .DistinctBy(s => (s.SeriesName, s.Name, s.Type, s.Start))
             .OrderBy(s => s.Start)
             .ToList();
-
-    private static string? ReadSponsorName(JsonElement obj)
-    {
-        if (!obj.TryGetProperty("sponsor", out var sponsor) || sponsor.ValueKind != JsonValueKind.Object || !HasString(sponsor, "name"))
-        {
-            return null;
-        }
-
-        var name = sponsor.GetProperty("name").GetString()!.Trim();
-        return name.Length == 0 ? null : name;
-    }
 
     private static bool HasString(JsonElement obj, string name) =>
         obj.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String;
