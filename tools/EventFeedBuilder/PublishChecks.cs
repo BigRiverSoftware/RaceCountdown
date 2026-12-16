@@ -33,7 +33,10 @@ public static class PublishChecks
         }
 
         var state = CountdownCalculator.Calculate(feed, EventFilter.Bathurst1000MainRace, now);
-        if (state.Phase == CountdownPhase.AwaitingSchedule && state.Event is null)
+        // Calculate ignores undated placeholders, so one published between seasons must not trip this check.
+        var hasUndatedPlaceholder = feed.Events.Any(e =>
+            EventFilter.Bathurst1000MainRace.MatchesEvent(e) && e.Status == EventStatus.DateTba && e.StartDate is null);
+        if (state.Phase == CountdownPhase.AwaitingSchedule && state.Event is null && !hasUndatedPlaceholder)
         {
             errors.Add("There is no future Bathurst 1000 main race and no upcoming event marked DateTba.");
         }
