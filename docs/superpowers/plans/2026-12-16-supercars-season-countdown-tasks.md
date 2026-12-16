@@ -28,12 +28,14 @@ Key: `[ ]` not started · `[~]` in progress · `[x]` done (commit noted)
 
 ## Stage 3: Building and checking the whole-season feed
 
-- [ ] **3.1 Save test copies of the live pages** (plan Task 4, step 1). That's the calendar plus each round's
+- [ ] **3.1 Save test copies of the live pages** (plan Task 4, step 1). **Blocked** (see Notes): supercars.com
+  answers the builder with a Cloudflare challenge. That's the calendar plus each round's
   page, about 15 page loads with a 2-second pause between them. **If supercars.com doesn't list 2027 rounds yet,
   stop and report back.**
-- [ ] **3.2 Build every round into the feed** (plan Task 4). Bathurst keeps its ids so old apps still work. A
+- [x] **3.2 Build every round into the feed** (plan Task 4, commits `df2417f`, `8f30ed3`; the 2027 saved-pages
+  test waits for 3.1). Bathurst keeps its ids so old apps still work. A
   notice appears in the job log when a new venue's time zone was worked out.
-- [ ] **3.3 Season-wide publish checks** (plan Task 5). "Something upcoming" now covers the whole season, plus a
+- [x] **3.3 Season-wide publish checks** (plan Task 5, commit `cc2dfb2`). "Something upcoming" now covers the whole season, plus a
   new check: a round that suddenly loses its race times blocks publishing.
 
 ## Stage 4: What people see
@@ -81,6 +83,24 @@ a feed between seasons that held only the undated Bathurst placeholder started f
 broke the existing test `A_between_seasons_feed_with_a_placeholder_passes`. `PublishChecks.Run` now accepts an
 undated Bathurst `DateTba` placeholder (commit `cfbb33d`). Task 5 (3.3) replaces this check with the season-wide
 one, which has the same exemption.
+
+**Stage 3 (2026-12-16): built without the live pages.**
+
+1. **The 2027 pages couldn't be saved.** supercars.com answered the builder's request for `/calendar` with a
+   Cloudflare challenge (HTTP 403, "Just a moment..."). Getting past the challenge by posing as a browser was
+   ruled out. 3.2 and 3.3 were built and tested with the 2026 calendar. The multi-race test uses made-up race
+   times on a 2026 round. Still to do once the pages are saved by hand into `tests/EventFeedBuilder.Tests/Fixtures/2027/`:
+   add `Fixtures.SavedOn2027`, the test `Builds_the_2027_season_from_saved_pages`, and a multi-race test against
+   a real page. Until then, nobody has checked that the parser reads a real non-Bathurst page with several races.
+2. **Offset mismatches are logged.** A track whose source offsets don't match its table zone (Launceston and Darwin
+   in 2026) adds the notice `Track '{id}' ({location}): the source's UTC offsets don't match time zone {zone};
+   {zone} was kept.` So the 2026 build gives two notices, not none.
+3. **Notices are escaped** (`8f30ed3`). Notice text includes the scraped venue name, so `%`, CR and LF are escaped
+   before it goes into a `::notice::` line. Otherwise a line break in a venue name could inject GitHub Actions
+   commands.
+4. **The daily job is switched off.** On 2026-12-16 GitHub listed "Publish feed" as `disabled_inactivity`, with
+   the last run on 2026-12-03. That run succeeded, so GitHub's runners could read the site then. The live feed
+   hasn't updated since. Task 8 (5.1) adds the keep-alive step.
 
 **Risk for Stage 3:** on 2026-12-16, supercars.com/events/* answered a plain HTTP client with a Cloudflare
 challenge (HTTP 403, "Just a moment..."). This may also affect the live fixture fetch in 3.1 and the daily job.
