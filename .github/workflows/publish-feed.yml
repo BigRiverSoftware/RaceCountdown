@@ -1,7 +1,10 @@
 name: Publish feed
 
-# Builds events.json from racingcalendar.net + feed/overrides.json, checks it, and publishes it to GitHub Pages
-# (plan §5.1). If any check fails the job fails, nothing is deployed, and the previous feed stays live.
+# Runs daily. Builds events.json from racingcalendar.net + feed/overrides.json, checks it, and publishes it to
+# GitHub Pages (plan §5.1). If any check fails the job fails, nothing is deployed, and the previous feed stays live.
+#
+# GitHub turns off scheduled workflows after 60 days with no repository activity. After every scheduled run, even
+# a failed one, the keepalive job re-enables this workflow through the API, which resets that 60-day timer.
 
 on:
   schedule:
@@ -62,3 +65,14 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  keepalive:
+    if: always() && github.event_name == 'schedule'
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow enable publish-feed.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
