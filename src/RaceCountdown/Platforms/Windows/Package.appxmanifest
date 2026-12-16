@@ -32,7 +32,7 @@
     <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
       <uap:VisualElements
         DisplayName="$placeholder$"
-        Description="Countdown to the next Bathurst 1000 at Mount Panorama"
+        Description="Countdown to the next Supercars race"
         Square150x150Logo="$placeholder$.png"
         Square44x44Logo="$placeholder$.png"
         BackgroundColor="transparent">
@@ -45,14 +45,14 @@
       <Extensions>
         <com:Extension Category="windows.comServer">
           <com:ComServer>
-            <com:ExeServer Executable="RaceCountdown.exe" Arguments="-RegisterProcessAsComServer" DisplayName="Bathurst Countdown widget">
-              <com:Class Id="AF609A3B-CBBB-4A48-BE42-84FF9CF5F9B2" DisplayName="Bathurst Countdown widget" />
+            <com:ExeServer Executable="RaceCountdown.exe" Arguments="-RegisterProcessAsComServer" DisplayName="Supercars Countdown widget">
+              <com:Class Id="AF609A3B-CBBB-4A48-BE42-84FF9CF5F9B2" DisplayName="Supercars Countdown widget" />
             </com:ExeServer>
           </com:ComServer>
         </com:Extension>
 
         <uap3:Extension Category="windows.appExtension">
-          <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="Bathurst Countdown" Id="BathurstCountdown" PublicFolder="Public">
+          <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="Supercars Countdown" Id="BathurstCountdown" PublicFolder="Public">
             <uap3:Properties>
               <WidgetProvider>
                 <ProviderIcons>
@@ -63,8 +63,8 @@
                 </Activation>
                 <Definitions>
                   <Definition Id="BathurstCountdown.Countdown"
-                      DisplayName="Bathurst Countdown"
-                      Description="Countdown to the next Bathurst 1000 at Mount Panorama"
+                      DisplayName="Supercars Countdown"
+                      Description="Countdown to the next Supercars race"
                       AllowMultiple="true">
                     <Capabilities>
                       <Capability><Size Name="small" /></Capability>
@@ -76,7 +76,7 @@
                         <Icon Path="appiconLogo.targetsize-48.png" />
                       </Icons>
                       <Screenshots>
-                        <Screenshot Path="widget_background.scale-200.png" DisplayAltText="Bathurst Countdown widget" />
+                        <Screenshot Path="widget_background.scale-200.png" DisplayAltText="Supercars Countdown widget" />
                       </Screenshots>
                     </ThemeResources>
                   </Definition>

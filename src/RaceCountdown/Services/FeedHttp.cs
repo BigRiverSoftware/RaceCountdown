@@ -8,7 +8,7 @@ public static class FeedHttp
     public static void Configure(HttpClient http)
     {
         http.Timeout = TimeSpan.FromSeconds(20);
-        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("BathurstCountdown", AppInfo.Current.VersionString));
+        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("SupercarsCountdown", AppInfo.Current.VersionString));
         http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("(+https://bigriversoftware.au)"));
     }
 

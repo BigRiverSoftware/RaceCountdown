@@ -17,7 +17,7 @@ namespace RaceCountdown.Widgets;
 /// <see cref="SquareCountdownWidgetProvider"/> and the 1×1 <see cref="TinyCountdownWidgetProvider"/> (which has its
 /// own stages, <see cref="TinyWidgetContent"/>), show the same race, so one alarm serves them all.
 /// </summary>
-[BroadcastReceiver(Name = "au.bigriversoftware.bathurstcountdown.CountdownWidgetProvider", Label = "Bathurst Countdown", Exported = true)]
+[BroadcastReceiver(Name = "au.bigriversoftware.bathurstcountdown.CountdownWidgetProvider", Label = "Supercars Countdown", Exported = true)]
 [IntentFilter([AppWidgetManager.ActionAppwidgetUpdate])]
 [MetaData(AppWidgetManager.MetaDataAppwidgetProvider, Resource = "@xml/countdown_widget_info")]
 public class CountdownWidgetProvider : AppWidgetProvider
@@ -102,7 +102,7 @@ public class CountdownWidgetProvider : AppWidgetProvider
         var store = AndroidFeed.CreateStore(context);
         await store.LoadAsync();
 
-        var filter = EventFilter.Bathurst1000MainRace;
+        var filter = EventFilter.ChampionshipRaces;
         var now = DateTimeOffset.UtcNow;
         var state = CountdownCalculator.Calculate(store.Feed ?? EventFeed.Empty, filter, now, store.State.LastRefreshFailed);
         var snapshot = WidgetSnapshot.Create(state, CountdownDisplay.DefaultTitle);

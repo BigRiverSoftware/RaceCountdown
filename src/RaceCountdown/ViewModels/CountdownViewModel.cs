@@ -20,7 +20,7 @@ public sealed partial class CountdownViewModel : ObservableObject
     private readonly IWidgetUpdater widgets;
     private readonly ILogger<CountdownViewModel> logger;
     private readonly IDispatcherTimer timer;
-    private readonly EventFilter filter = EventFilter.Bathurst1000MainRace;
+    private readonly EventFilter filter = EventFilter.ChampionshipRaces;
     private Task? loading;
 
     // RefreshView sets IsRefreshing itself before running the command, so it can't double as the in-flight flag.

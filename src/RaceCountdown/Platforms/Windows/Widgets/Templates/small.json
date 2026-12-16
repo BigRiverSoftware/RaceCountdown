@@ -4,7 +4,7 @@
   "version": "1.5",
   "backgroundImage": { "url": "${background}", "fillMode": "cover", "horizontalAlignment": "center", "verticalAlignment": "center" },
   "verticalContentAlignment": "Center",
-  "selectAction": { "type": "Action.Execute", "verb": "open", "tooltip": "Open Bathurst Countdown" },
+  "selectAction": { "type": "Action.Execute", "verb": "open", "tooltip": "Open Supercars Countdown" },
   "body": [
     {
       "type": "ColumnSet",

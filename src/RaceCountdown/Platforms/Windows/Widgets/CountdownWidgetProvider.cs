@@ -145,7 +145,7 @@ internal sealed partial class CountdownWidgetProvider : IWidgetProvider
 
             timer.Change(anyActive ? DelayUntil(WidgetSchedule.NextMinuteRedrawUtc(snapshot, now), now) : Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
-            if (RefreshPolicy.IsDue(store.Feed, EventFilter.Bathurst1000MainRace, store.State, now))
+            if (RefreshPolicy.IsDue(store.Feed, EventFilter.ChampionshipRaces, store.State, now))
             {
                 StartRefresh();
             }

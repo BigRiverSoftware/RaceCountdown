@@ -12,7 +12,7 @@
   "selectAction": {
     "type": "Action.Execute",
     "verb": "open",
-    "tooltip": "Open Bathurst Countdown"
+    "tooltip": "Open Supercars Countdown"
   },
   "body": [
     {

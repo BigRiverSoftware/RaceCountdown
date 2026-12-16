@@ -14,7 +14,7 @@ public partial class App : Application
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        var window = new Window(new AppShell()) { Title = "Bathurst Countdown" };
+        var window = new Window(new AppShell()) { Title = "Supercars Countdown" };
 
 #if WINDOWS
         window.Width = 960;

@@ -24,7 +24,7 @@ internal static class WindowsFeed
     public static WidgetSnapshot Snapshot(FeedStore store, DateTimeOffset now)
     {
         var state = CountdownCalculator.Calculate(
-            store.Feed ?? EventFeed.Empty, EventFilter.Bathurst1000MainRace, now, store.State.LastRefreshFailed);
+            store.Feed ?? EventFeed.Empty, EventFilter.ChampionshipRaces, now, store.State.LastRefreshFailed);
         return WidgetSnapshot.Create(state, CountdownDisplay.DefaultTitle);
     }
 }

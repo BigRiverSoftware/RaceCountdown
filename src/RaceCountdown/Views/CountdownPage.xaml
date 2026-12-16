@@ -5,7 +5,7 @@
              x:Class="RaceCountdown.Views.CountdownPage"
              x:DataType="vm:CountdownViewModel"
              Shell.NavBarIsVisible="False"
-             Title="Bathurst Countdown">
+             Title="Supercars Countdown">
 
     <!--
         Styling follows docs/design-system: white and dial-yellow text on opaque dial-navy panels over the scene,
@@ -93,14 +93,14 @@
                             HorizontalOptions="Center" MaximumWidthRequest="800">
                     <VerticalStackLayout Spacing="24">
 
-                        <!-- BATHURST COUNTDOWN wordmark with the bezel's orange-to-yellow arc beneath it. -->
+                        <!-- SUPERCARS COUNTDOWN wordmark with the bezel's orange-to-yellow arc beneath it. -->
                         <VerticalStackLayout Spacing="8" HorizontalOptions="Center"
-                                             SemanticProperties.Description="Bathurst Countdown">
+                                             SemanticProperties.Description="Supercars Countdown">
                             <Label x:Name="Wordmark" FontFamily="PoppinsBoldItalic" FontSize="24"
                                    HorizontalTextAlignment="Center">
                                 <Label.FormattedText>
                                     <FormattedString>
-                                        <Span Text="BATHURST " TextColor="{StaticResource Surface}" />
+                                        <Span Text="SUPERCARS " TextColor="{StaticResource Surface}" />
                                         <Span Text="COUNTDOWN" TextColor="{StaticResource StopwatchOrange}" />
                                     </FormattedString>
                                 </Label.FormattedText>
@@ -187,7 +187,7 @@
                                         BackgroundColor="{StaticResource DialNavyDeep}" TextColor="{StaticResource Surface}"
                                         SemanticProperties.Hint="Checks for an updated race start time" />
                             </HorizontalStackLayout>
-                            <Label Text="Not affiliated with Supercars or the Bathurst 1000."
+                            <Label Text="Not affiliated with Supercars."
                                    Style="{StaticResource Caption}" FontSize="12" />
                         </VerticalStackLayout>
                     </VerticalStackLayout>

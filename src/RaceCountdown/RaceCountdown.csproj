@@ -21,7 +21,7 @@
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>
 
 		<!-- Display name -->
-		<ApplicationTitle>Bathurst Countdown</ApplicationTitle>
+		<ApplicationTitle>Supercars Countdown</ApplicationTitle>
 
 		<!-- App Identifier (plan D10). Never change this after the first release. -->
 		<ApplicationId>au.bigriversoftware.bathurstcountdown</ApplicationId>
