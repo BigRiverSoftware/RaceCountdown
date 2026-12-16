@@ -28,15 +28,20 @@ Key: `[ ]` not started · `[~]` in progress · `[x]` done (commit noted)
 
 ## Stage 3: Building and checking the whole-season feed
 
-- [ ] **3.1 Save test copies of the live pages** (plan Task 4, step 1). **Blocked** (see Notes): supercars.com
-  answers the builder with a Cloudflare challenge. That's the calendar plus each round's
-  page, about 15 page loads with a 2-second pause between them. **If supercars.com doesn't list 2027 rounds yet,
-  stop and report back.**
+- [x] **3.1 Save test copies of the live pages** (plan Task 4, step 1). **Replaced by 3.4** (see Notes):
+  supercars.com answers every automated request with a Cloudflare challenge, so the builder now reads
+  racingcalendar.net. Trimmed copies of its 2027 and 2028 season pages and two circuit pages are saved in
+  `tests/EventFeedBuilder.Tests/Fixtures/racingcalendar/` (commit `203f5b3`).
 - [x] **3.2 Build every round into the feed** (plan Task 4, commits `df2417f`, `8f30ed3`; the 2027 saved-pages
   test waits for 3.1). Bathurst keeps its ids so old apps still work. A
   notice appears in the job log when a new venue's time zone was worked out.
 - [x] **3.3 Season-wide publish checks** (plan Task 5, commit `cc2dfb2`). "Something upcoming" now covers the whole season, plus a
   new check: a round that suddenly loses its race times blocks publishing.
+- [x] **3.4 Read the calendar from racingcalendar.net** (added 2026-12-16, owner's decision, commit `203f5b3`).
+  The builder reads this season's and next season's championship pages, plus each venue's circuit page. Every
+  round is published with its dates and status `DateTba`, with no race times. A new check blocks a round whose
+  start date moves more than 7 days. A live run on 2026-12-16 built 28 rounds (2026 and 2027) and passed every
+  check.
 
 ## Stage 4: What people see
 
@@ -104,3 +109,33 @@ one, which has the same exemption.
 
 **Risk for Stage 3:** on 2026-12-16, supercars.com/events/* answered a plain HTTP client with a Cloudflare
 challenge (HTTP 403, "Just a moment..."). This may also affect the live fixture fetch in 3.1 and the daily job.
+
+**Stage 3 (2026-12-16, later): the data source changed to racingcalendar.net (3.4, commit `203f5b3`).**
+
+1. **Why.** The owner re-enabled the daily job, and it failed on the same Cloudflare challenge. supercars.com
+   now challenges every request that doesn't come from a browser, including `robots.txt`, from GitHub's
+   runners and from a home connection alike. Getting past the challenge was ruled out. Wikipedia and
+   racingcalendar.net were the only usable sources, and neither publishes race times. The owner chose
+   racingcalendar.net.
+2. **What the feed loses.** There are no session times, so every round is `DateTba` with an empty session list.
+   The app counts down to the round's dates and shows the race time as TBA. A race time can still be added by
+   hand: an event in `overrides.json` replaces the round with the same id.
+3. **Venues.** A track's id is the site's circuit slug, such as `hidden-valley-raceway`. Its location
+   ("Darwin, Northern Territory") and coordinates come from the circuit page. The time zone is looked up from
+   the coordinates with the GeoTimeZone package, so the region table and offset checks in `TrackResolver` aren't
+   used. A zone the app has no abbreviation for adds a build-log notice. Every 2026 and 2027 venue resolved to the
+   expected zone.
+4. **Ids.** Rounds are `supercars-{year}-{circuit slug}`. A second round at the same circuit in a season gets
+   `-2`. The Bathurst 1000 is matched by name, and it keeps `supercars-{year}-bathurst-1000` and the
+   `mount-panorama` track. Only Bathurst was ever published, so no live ids changed.
+5. **Community-edited source.** Anyone with an account can edit racingcalendar.net. The new
+   `PublishChecks.CheckDateMoves` blocks publishing if a round's start date moves more than 7 days, unless the
+   round is in `overrides.json`.
+6. **Test fix.** JsonSchema.Net registers schemas globally by `$id`, so a second test class that loaded
+   `events.schema.json` made 12 tests fail. The schema is now loaded once, in `Fixtures.Schema`.
+7. **Left in place.** The supercars.com reader (`SupercarsSource`, `SupercarsParser`, `NextFlightData`,
+   `FeedBuilder.BuildWithNotices`, `TrackResolver`) and its tests are unused by `Program.cs` but kept, in case
+   supercars.com opens up again. The 2027 supercars.com fixtures and tests in note 1 above are no longer needed.
+8. **Effect on later stages.** 4.1's "· Race 17" labels need race sessions, so they won't show until times
+   return, either from an override or from a source that has them. 5.2's built-in data will be dates only.
+   Run 5.1's keep-alive check against the new source.
